@@ -31,6 +31,8 @@ jobs:
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
       RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE || 'backend' }}
+      # Kosong = ml-service belum dibuat di Railway, langkah deploy-nya dilewati (docs/DEPLOYMENT.md 3.1).
+      RAILWAY_ML_SERVICE: ${{ vars.RAILWAY_ML_SERVICE }}
       STAGING_URL: ${{ vars.STAGING_URL }}
       # Commit yang lolos CI (workflow_run), atau commit yang dipilih saat dijalankan manual.
       COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -56,6 +58,15 @@ jobs:
         run: >-
           railway variable set "GIT_COMMIT_SHA=$COMMIT_SHA"
           --service "$RAILWAY_SERVICE" --environment staging --skip-deploys
+
+      # ml-service di-deploy lebih dulu supaya backend versi baru langsung menemukan kontrak
+      # forecast yang sesuai. Railway mem-build ml-service/Dockerfile (stage terakhir = production).
+      - name: Build & deploy ml-service
+        if: ${{ env.RAILWAY_ML_SERVICE != '' }}
+        run: >-
+          railway up ml-service --path-as-root --ci
+          --service "$RAILWAY_ML_SERVICE" --environment staging
+          --message "${COMMIT_SHA::7} via GitHub Actions run ${{ github.run_id }}"
 
       # Railway mem-build backend/Dockerfile (stage terakhir = production). Container menjalankan
       # `prisma migrate deploy` sebelum server start, dan Railway baru mengalihkan traffic setelah
@@ -87,9 +98,11 @@ jobs:
           echo
 
           # Route terproteksi harus hidup dan menolak request tanpa token.
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/goals")
-          if [ "$status" != "401" ]; then
-            echo "::error::GET /goals tanpa token seharusnya 401, didapat $status."
-            exit 1
-          fi
+          for path in goals "exchange-rates/forecast?target=AUD"; do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/$path")
+            if [ "$status" != "401" ]; then
+              echo "::error::GET /$path tanpa token seharusnya 401, didapat $status."
+              exit 1
+            fi
+          done
           echo "Staging sehat di $STAGING_URL (commit $COMMIT_SHA)"

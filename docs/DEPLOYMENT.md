@@ -21,14 +21,18 @@ GitHub (push ke dev)
   └─ CI (.github/workflows/ci.yml): lint · unit + integration test (PostgreSQL) · docker smoke test
        └─ hijau → Deploy Staging (.github/workflows/deploy-staging.yml)
             ├─ railway variable set GIT_COMMIT_SHA=<sha>
+            ├─ railway up ml-service → Railway build ml-service/Dockerfile (stage production)
+            │     └─ dilewati kalau variable RAILWAY_ML_SERVICE belum diset
             ├─ railway up backend  → Railway build backend/Dockerfile (stage production)
             │     └─ container start: prisma migrate deploy → node src/server.js
             │     └─ Railway alihkan traffic hanya jika /api/v1/health/ready = 200 (backend/railway.json)
-            └─ smoke test dari CI: /health menunjukkan commit baru · /health/ready 200 · GET /goals tanpa token = 401
+            └─ smoke test dari CI: /health menunjukkan commit baru · /health/ready 200 ·
+               GET /goals dan GET /exchange-rates/forecast tanpa token = 401
 
 Railway project "moni" — environment "staging"
-  ├─ service "backend"   (public domain *.up.railway.app)
-  └─ service "Postgres"  (hanya network privat, DATABASE_URL di-referensikan ke backend)
+  ├─ service "backend"     (public domain *.up.railway.app)
+  ├─ service "ml-service"  (hanya network privat, dipanggil backend lewat FORECAST_SERVICE_URL)
+  └─ service "Postgres"    (hanya network privat, DATABASE_URL di-referensikan ke backend)
 ```
 
 Kalau deployment baru gagal health check (mis. migrasi error), Railway tetap menjalankan deployment lama, dan workflow gagal di langkah smoke test karena commit live tidak berubah.
@@ -54,8 +58,11 @@ Kalau deployment baru gagal health check (mis. migrasi error), Railway tetap men
    | `INTERNAL_CRON_SECRET` | acak 32 byte |
    | `TZ` | `Asia/Jakarta` |
    | `PORT` | `3000` (disamakan dengan target port domain di langkah 5) |
+   | `FORECAST_SERVICE_URL` | `http://${{ml-service.RAILWAY_PRIVATE_DOMAIN}}:8000` (network privat, lihat langkah 7) |
 5. Service `backend` → **Settings → Networking → Generate Domain** dengan target port `3000`. Catat URL-nya (mis. `https://moni-backend-staging.up.railway.app`).
 6. **Project Settings → Tokens → Create token** untuk environment `staging`. Ini *project token* yang hanya bisa mengakses environment tersebut.
+7. **+ New → Empty Service**, beri nama **`ml-service`** (forecasting FR-06). Sama seperti backend, jangan hubungkan ke repo — deploy lewat GitHub Actions. **Jangan** generate public domain: service ini hanya dipanggil backend lewat network privat. Port container-nya `8000` (lihat `ml-service/Dockerfile`), tidak perlu variable tambahan.
+   Setelah deploy pertama, pastikan dari log backend bahwa `GET /exchange-rates/forecast` tidak membalas `503 FORECAST_SERVICE_UNAVAILABLE`. Kalau iya, cek apakah network privat environment ini masih IPv6-only — uvicorn di image production bind ke `0.0.0.0` (IPv4).
 
 ### 3.2 GitHub
 
@@ -64,6 +71,7 @@ Repo → **Settings → Environments → New environment `staging`**, lalu isi:
 - **Environment secret** `RAILWAY_TOKEN` = project token dari langkah 3.1.6.
 - **Environment variable** `STAGING_URL` = domain dari langkah 3.1.5 (tanpa `/` di akhir).
 - (opsional) **Environment variable** `RAILWAY_SERVICE` kalau nama service bukan `backend`.
+- **Environment variable** `RAILWAY_ML_SERVICE` = `ml-service` (nama service dari langkah 3.1.7). Selama belum diset, workflow hanya men-deploy backend dan forecast di staging membalas `503`.
 - Deployment branches: **jangan** dibatasi ke `dev` saja. Event `workflow_run` berjalan dalam konteks branch default (`main`), jadi pembatasan ke `dev` akan memblokir deploy otomatis. Pilih "No restriction", atau izinkan `main` dan `dev`.
 
 Dua syarat dari GitHub:
