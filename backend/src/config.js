@@ -1,3 +1,5 @@
+import { SUPPORTED_CURRENCIES } from './lib/currencies.js';
+
 // Semua konfigurasi dibaca dari environment variable, sehingga nilai lokal, CI,
 // dan Azure cukup dibedakan lewat .env / App Settings tanpa mengubah kode.
 export const config = {
@@ -8,6 +10,8 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   // Jumlah reverse proxy di depan backend (0 di lokal, biasanya 1 di hosting cloud).
   trustProxy: Number(process.env.TRUST_PROXY || 0),
+  // Diisi workflow deploy (lihat docs/DEPLOYMENT.md), ditampilkan di GET /health.
+  commitSha: process.env.GIT_COMMIT_SHA || undefined,
 
   // FR-01. Pakai `||` dengan alasan yang sama seperti blok exchangeRate di bawah.
   auth: {
@@ -16,6 +20,9 @@ export const config = {
     // Dalam detik. Default: access 15 menit, refresh 7 hari.
     accessTokenTtl: Number(process.env.ACCESS_TOKEN_TTL || 900),
     refreshTokenTtl: Number(process.env.REFRESH_TOKEN_TTL || 604_800),
+    // SameSite cookie refresh token. `none` wajib kalau frontend & backend beda site
+    // (mis. *.vercel.app ↔ *.up.railway.app), dan hanya berlaku dengan cookie `secure` (production).
+    cookieSameSite: process.env.AUTH_COOKIE_SAMESITE || 'lax',
     // Maksimal percobaan register/login per IP per 15 menit.
     rateLimit: { windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX || 10) },
   },
@@ -27,10 +34,9 @@ export const config = {
     // Frankfurter tidak butuh API key (lihat docs/Exchange_Rate_API_Comparison.md).
     apiBaseUrl: process.env.EXCHANGE_RATE_API_BASE_URL || 'https://api.frankfurter.dev/v1',
     baseCurrency: process.env.EXCHANGE_RATE_BASE_CURRENCY || 'IDR',
-    // Mata uang tujuan yang dipantau. Sementara statis lewat env var karena FR-02
-    // (Kelola Target Keberangkatan) belum ada; ke depannya bisa diturunkan dari
-    // GOAL.targetCurrency yang sedang aktif.
-    trackedCurrencies: (process.env.EXCHANGE_RATE_TRACKED_CURRENCIES || 'USD,AUD,EUR,GBP,JPY,SGD')
+    // Mata uang tujuan yang dipantau. Default-nya sama dengan mata uang yang boleh dipilih
+    // di goal (src/lib/currencies.js); minggu 8 akan diturunkan dari GOAL.targetCurrency aktif.
+    trackedCurrencies: (process.env.EXCHANGE_RATE_TRACKED_CURRENCIES || SUPPORTED_CURRENCIES.join(','))
       .split(',')
       .map((code) => code.trim().toUpperCase())
       .filter(Boolean),

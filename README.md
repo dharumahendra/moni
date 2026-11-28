@@ -96,10 +96,15 @@ Untuk menambah/mengubah tabel:
 
 ### Endpoint
 
+Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md). Ringkasan:
+
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/api/v1/health` | Liveness: server hidup |
 | GET | `/api/v1/health/ready` | Readiness: server bisa terhubung ke database (503 kalau tidak) |
+| POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
+| POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
+| GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |
 | GET | `/api/v1/exchange-rates/latest` | Kurs terbaru per pasangan mata uang yang sudah ditarik cron job |
 | GET | `/api/v1/exchange-rates/forecast` | Prediksi tren kurs (FR-06) — proxy ke `ml-service`. Butuh login (JWT). Query: `target` (wajib, mis. `AUD`), `horizon`, `model` (`linear_regression`/`moving_average`), `window` |
 | POST | `/api/v1/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs dari Frankfurter (dipakai scheduler, bukan user — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset) |
@@ -131,3 +136,10 @@ Workflow GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push d
 
 1. **Lint & Test**: `npm ci`, `npm run lint`, dan `npm test` di folder `backend/`.
 2. **Docker Smoke Test** (hanya jalan kalau job pertama lulus): build image target `production`, menjalankannya bersama PostgreSQL, lalu memanggil `/api/v1/health` dan `/api/v1/health/ready`.
+
+## Deployment (Staging)
+
+Backend + PostgreSQL staging berjalan di Railway. Setiap push ke `dev` yang lolos CI otomatis di-deploy oleh `.github/workflows/deploy-staging.yml`, lalu di-smoke test dari CI.
+
+- URL staging: `https://<STAGING_URL>/api/v1` (diisi setelah environment Railway dibuat — lihat variable `STAGING_URL` di GitHub environment `staging`).
+- Setup awal, environment variables, arsitektur, dan **cara rollback**: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
