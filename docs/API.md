@@ -131,3 +131,36 @@ Soft-delete: status menjadi `CANCELLED`, data tetap tersimpan karena riwayat kal
 |---|---|---|
 | GET | `/exchange-rates/latest` | Kurs terbaru per pasangan mata uang dari tabel `exchange_rates` (diisi cron) |
 | POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset |
+
+---
+
+## Prediksi Kurs (FR-06) 🔒
+
+### `GET /exchange-rates/forecast?target=AUD&horizon=7&model=linear_regression&window=7`
+
+Prediksi tren kurs `IDR → target` untuk beberapa hari ke depan. Backend mengambil histori dari tabel `exchange_rates` (maks. `FORECAST_HISTORY_DAYS` hari terakhir, default 180) lalu meneruskannya ke `ml-service`. Pakai `targetCurrency` milik goal sebagai `target`.
+
+| Query | Wajib | Default | Keterangan |
+|---|---|---|---|
+| `target` | ya | — | Kode mata uang yang dipantau sistem (`USD`, `AUD`, `EUR`, `GBP`, `JPY`, `SGD`), tidak peka huruf besar/kecil |
+| `horizon` | tidak | `7` | Jumlah hari prediksi, 1–30 |
+| `model` | tidak | `linear_regression` | `linear_regression` atau `moving_average` |
+| `window` | tidak | `7` | Lookback window, 2–60. Histori harus lebih panjang dari `window` |
+
+```json
+{
+  "data": {
+    "model": "linear_regression",
+    "window": 7,
+    "horizon": 7,
+    "predictions": [{ "date": "2026-11-29", "predicted_rate": 0.0000921 }],
+    "evaluation": { "mape": 0.41, "rmse": 0.0000004, "test_size": 14 }
+  }
+}
+```
+
+`evaluation` adalah hasil backtest internal; `mape`/`rmse` bernilai `null` kalau histori terlalu pendek untuk backtest. `predicted_rate` berupa angka (bukan string) karena ini hasil estimasi, bukan nominal uang.
+
+- `200` · `400 VALIDATION_ERROR` (query tidak valid) · `400 UNKNOWN_CURRENCY` (mata uang tidak dipantau) · `401`
+- `422 FORECAST_SERVICE_ERROR` — ml-service menolak data (mis. histori lebih pendek dari `window`)
+- `503 FORECAST_SERVICE_UNAVAILABLE` — ml-service tidak bisa dihubungi; endpoint lain tetap jalan normal
