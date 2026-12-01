@@ -164,7 +164,8 @@ model SavingCalculation {
   goal Goal         @relation(fields: [goalId], references: [id], onDelete: Cascade)
   rate ExchangeRate @relation(fields: [rateId], references: [id], onDelete: Restrict)
 
-  @@index([goalId, date])
+  // Satu kalkulasi per goal per hari (FR-07): dihitung ulang dengan upsert, bukan menumpuk baris.
+  @@unique([goalId, date])
   @@map("saving_calculations")
 }
 
