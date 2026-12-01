@@ -1,1 +1,71 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens MONI (handoff §4 + keputusan 2026-12-01).
+ * Palet default Tailwind dimatikan supaya hanya warna token yang bisa dipakai
+ * (mis. `bg-primary`, `text-alert-fg`, `border-line`).
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Brand & sinyal */
+  --color-primary: #0b3d91; /* deep indigo-blue: header, nav aktif, tombol utama */
+  --color-primary-muted-fg: #9fb3e0; /* label kecil di atas latar primary */
+  --color-secondary: #2e6ed9; /* royal blue: aksen, link, progress, nominal */
+  --color-alert: #d9455f; /* rose-red: kurs melemah, defisit, danger, error */
+  --color-alert-bg: #fbe9ec;
+  --color-alert-fg: #7a1f2e;
+  --color-warning: #d98a1c; /* amber: status AT_RISK */
+  --color-warning-bg: #fdf1de;
+  --color-warning-fg: #7a4a0a;
+  --color-success: #2fa66a; /* kurs menguat, on track, pemasukan */
+  --color-success-bg: #e9f7ef;
+  --color-success-fg: #1e7a4c;
+  --color-stable: #8b93a7; /* kurs stabil, status netral */
+  --color-neutral-bg: #eef0f4; /* badge non-esensial */
+  --color-neutral-fg: #4b5263;
+
+  /* Permukaan & teks */
+  --color-page: #f5f7fa; /* background halaman */
+  --color-surface: #ffffff; /* card */
+  --color-ink: #1a2333; /* teks utama */
+  --color-muted: #6b7280; /* teks sekunder, label */
+  --color-line: #dde3ec; /* border card/input */
+  --color-disabled-bg: #e4e7ec;
+  --color-disabled-fg: #9aa1ad;
+
+  /* Typography scale (handoff §4.2) */
+  --text-h1: 22px;
+  --text-h1--line-height: 1.25;
+  --text-h1--font-weight: 800;
+  --text-h3: 16px;
+  --text-h3--line-height: 1.4;
+  --text-h3--font-weight: 500;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-badge: 11px;
+  --text-badge--line-height: 1.3;
+  --text-amount: 28px;
+  --text-amount--line-height: 1.15;
+  --text-amount--font-weight: 500;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-body text-ink;
+  }
+}
