@@ -43,6 +43,29 @@ describe("mutasi goal", () => {
     expect(JSON.parse(calls[0].data)).toEqual({ targetDate: "2027-08-01" });
   });
 
+  it("cache daftar langsung diperbarui dari respons (urut tanggal), sebelum dimuat ulang", async () => {
+    mockApi(() => ({ status: 200, data: { data: { goal: goalFixture({ targetDate: "2028-01-01" }) } } }));
+    const { Wrapper, queryClient } = createQueryWrapper();
+    const other = goalFixture({ id: "g2", targetDate: "2027-12-01" });
+    queryClient.setQueryData(goalKeys.list("open"), [goalFixture(), other]);
+    const { result } = renderHook(() => useUpdateGoal("g1"), { wrapper: Wrapper });
+    await act(() => result.current.mutateAsync({ targetDate: "2028-01-01" }));
+    const list = queryClient.getQueryData<{ id: string; targetDate: string }[]>(goalKeys.list("open"));
+    expect(list?.map((g) => [g.id, g.targetDate])).toEqual([
+      ["g2", "2027-12-01"],
+      ["g1", "2028-01-01"],
+    ]);
+  });
+
+  it("batal → goal langsung hilang dari daftar berjalan", async () => {
+    mockApi(() => ({ status: 204 }));
+    const { Wrapper, queryClient } = createQueryWrapper();
+    queryClient.setQueryData(goalKeys.list("open"), [goalFixture()]);
+    const { result } = renderHook(() => useCancelGoal(), { wrapper: Wrapper });
+    await act(() => result.current.mutateAsync("g1"));
+    expect(queryClient.getQueryData(goalKeys.list("open"))).toEqual([]);
+  });
+
   it("batalkan goal → DELETE (204 tanpa body)", async () => {
     const calls = mockApi(() => ({ status: 204 }));
     const { Wrapper } = createQueryWrapper();

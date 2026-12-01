@@ -33,38 +33,55 @@ export function useGoal(id: string) {
   });
 }
 
-function useInvalidateGoals() {
+/** Urutan sama dengan API: tanggal berangkat terdekat dulu. */
+function byTargetDate(a: Goal, b: Goal) {
+  return a.targetDate.localeCompare(b.targetDate);
+}
+
+/**
+ * Setelah simpan/batal: perbarui cache dari respons server dulu supaya daftar langsung benar saat
+ * kembali ke /goals (request ke backend bisa makan beberapa detik), lalu muat ulang di latar belakang.
+ */
+function useSyncGoals() {
   const queryClient = useQueryClient();
-  return (goal?: Goal) => {
-    if (goal) queryClient.setQueryData(goalKeys.detail(goal.id), goal);
+  return ({ saved, cancelledId }: { saved?: Goal; cancelledId?: string }) => {
+    if (saved) {
+      queryClient.setQueryData(goalKeys.detail(saved.id), saved);
+      queryClient.setQueryData<Goal[]>(goalKeys.list("open"), (list) =>
+        list ? [...list.filter((g) => g.id !== saved.id), saved].sort(byTargetDate) : list,
+      );
+    }
+    if (cancelledId) {
+      queryClient.setQueryData<Goal[]>(goalKeys.list("open"), (list) => list?.filter((g) => g.id !== cancelledId));
+    }
     return queryClient.invalidateQueries({ queryKey: goalKeys.all });
   };
 }
 
 export function useCreateGoal() {
-  const invalidate = useInvalidateGoals();
+  const sync = useSyncGoals();
   return useMutation({
     mutationFn: async (input: GoalInput) =>
       (await request<{ goal: Goal }>({ url: "/goals", method: "POST", data: input })).goal,
-    onSuccess: (goal) => invalidate(goal),
+    onSuccess: (goal) => sync({ saved: goal }),
   });
 }
 
 /** PUT parsial: kirim hanya field yang berubah. */
 export function useUpdateGoal(id: string) {
-  const invalidate = useInvalidateGoals();
+  const sync = useSyncGoals();
   return useMutation({
     mutationFn: async (changes: Partial<GoalInput>) =>
       (await request<{ goal: Goal }>({ url: `/goals/${id}`, method: "PUT", data: changes })).goal,
-    onSuccess: (goal) => invalidate(goal),
+    onSuccess: (goal) => sync({ saved: goal }),
   });
 }
 
 /** Soft delete: status menjadi CANCELLED. */
 export function useCancelGoal() {
-  const invalidate = useInvalidateGoals();
+  const sync = useSyncGoals();
   return useMutation({
     mutationFn: (id: string) => request<void>({ url: `/goals/${id}`, method: "DELETE" }),
-    onSuccess: () => invalidate(),
+    onSuccess: (_, id) => sync({ cancelledId: id }),
   });
 }
