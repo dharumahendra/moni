@@ -38,17 +38,19 @@ describe('Alur auth → goal dengan PostgreSQL', { skip: !hasDatabase && 'DATABA
   test('register → login → create → list → update → cancel', async () => {
     const auth = await login('rina');
 
+    // Hanya USD/EUR di file ini: AUD, SGD, GBP, JPY dipakai test integration lain yang menjalankan
+    // cron (hitung ulang semua goal aktif per mata uang), dan file test berjalan paralel.
     const created = await request(app)
       .post('/api/v1/goals')
       .set('Authorization', auth)
-      .send({ destinationCountry: 'Jepang', targetCurrency: 'jpy', targetDate: '2099-04-01', targetAmount: '350000.75' });
+      .send({ destinationCountry: 'Amerika Serikat', targetCurrency: 'usd', targetDate: '2099-04-01', targetAmount: '350000.75' });
     assert.equal(created.status, 201);
     const { id } = created.body.data.goal;
 
     // Nominal tersimpan presisi di kolom Decimal(14,2), tanggal di kolom DATE.
     const stored = await prisma.goal.findUnique({ where: { id }, include: { user: true } });
     assert.equal(stored.targetAmount.toString(), '350000.75');
-    assert.equal(stored.targetCurrency, 'JPY');
+    assert.equal(stored.targetCurrency, 'USD');
     assert.equal(stored.targetDate.toISOString(), '2099-04-01T00:00:00.000Z');
     assert.equal(stored.user.email, `rina${TEST_DOMAIN}`);
 

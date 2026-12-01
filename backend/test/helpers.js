@@ -31,6 +31,9 @@ export function fakeUserPrisma() {
         const user = users.find((u) => (where.id ? u.id === where.id : u.email === where.email));
         return user ? pick(user, select) : null;
       },
+      async delete({ where }) {
+        users.splice(users.findIndex((u) => u.id === where.id), 1);
+      },
     },
   };
 }

@@ -80,6 +80,17 @@ Menghapus cookie refresh token → `204`.
 
 - `200` → `{ "data": { "user" } }`
 
+### 🔒 `DELETE /auth/me`
+
+Menghapus akun sendiri **beserta seluruh datanya** (goal, transaksi, upload CSV, alert). Tidak bisa dibatalkan, jadi wajib konfirmasi password.
+
+```json
+{ "password": "rahasia123" }
+```
+
+- `204` → akun terhapus, cookie refresh token ikut dihapus; email bisa didaftarkan ulang
+- `400 VALIDATION_ERROR` (password kosong) · `401 INVALID_CREDENTIALS` (password salah) · `401 UNAUTHORIZED` (tanpa token)
+
 ---
 
 ## Goals / Target Keberangkatan (FR-02) 🔒

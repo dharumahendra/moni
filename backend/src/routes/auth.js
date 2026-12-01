@@ -4,7 +4,7 @@ import { HttpError } from '../lib/errors.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../lib/jwt.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { createAuthService } from '../services/authService.js';
-import { loginSchema, registerSchema } from '../validators/auth.js';
+import { deleteAccountSchema, loginSchema, registerSchema } from '../validators/auth.js';
 
 const REFRESH_COOKIE = 'refreshToken';
 
@@ -85,6 +85,13 @@ export function createAuthRouter({ prisma, config }) {
     }
 
     res.json({ data: { user } });
+  });
+
+  router.delete('/me', requireAuth({ config }), async (req, res) => {
+    const { password } = deleteAccountSchema.parse(req.body ?? {});
+    await authService.deleteAccount(req.user.id, password);
+    res.clearCookie(REFRESH_COOKIE, cookieOptions);
+    res.status(204).end();
   });
 
   return router;
