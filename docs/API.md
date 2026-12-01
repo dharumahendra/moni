@@ -32,7 +32,19 @@ Base URL: `/api/v1` — lokal `http://localhost:3000/api/v1`, staging lihat `doc
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/health` | Liveness: server hidup |
-| GET | `/health/ready` | Readiness: database bisa dihubungi (`503` kalau tidak). Dipakai smoke test deploy |
+| GET | `/health/ready` | Readiness: database bisa dihubungi (`503` kalau tidak) + kesegaran kurs. Dipakai healthcheck deploy |
+
+```json
+{
+  "status": "ready",
+  "database": "up",
+  "exchangeRates": { "status": "fresh", "lastFetchedAt": "2026-12-01T16:59:03.120Z", "ageHours": 7.2, "staleAfterHours": 48 }
+}
+```
+
+`exchangeRates.status`: `fresh`, `stale` (penarikan kurs terakhir lebih dari `staleAfterHours` lalu), atau `missing` (belum ada kurs). Selain `fresh`, `status` menjadi `degraded` tetapi HTTP tetap `200`.
+
+Setiap response membawa header **`X-Request-Id`**. Kirim header yang sama di request untuk meneruskan id dari client (8–64 karakter huruf/angka/`-`/`_`). Sertakan id ini saat melaporkan error supaya log-nya mudah dicari.
 
 ---
 
