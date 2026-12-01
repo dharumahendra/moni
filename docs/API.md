@@ -22,7 +22,7 @@ Base URL: `/api/v1` — lokal `http://localhost:3000/api/v1`, staging lihat `doc
 | `BAD_REQUEST` | 400 (mis. JSON rusak) |
 | `UNAUTHORIZED` | 401 |
 | `NOT_FOUND` | 404 |
-| `TOO_MANY_REQUESTS` | 429 |
+| `TOO_MANY_REQUESTS` | 429: semua `POST`/`PUT`/`PATCH`/`DELETE` dibatasi 300 per user per 15 menit (per IP kalau belum login); register/login 10 per IP dan upload CSV 20 per user punya batas sendiri. Header `RateLimit`/`RateLimit-Policy` menunjukkan sisa kuota |
 | `INTERNAL_ERROR` | 500 |
 
 ---
@@ -280,7 +280,7 @@ Menghapus upload **beserta seluruh transaksi CSV-nya**. Transaksi manual tidak t
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/exchange-rates/latest` | Kurs terbaru per pasangan mata uang dari tabel `exchange_rates` (diisi cron) |
-| POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset |
+| POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset (salah → `401 UNAUTHORIZED`). Di production tanpa secret, endpoint ditutup: `503 CRON_SECRET_NOT_CONFIGURED` |
 | POST | `/internal/cron/backfill-exchange-rate` | Isi histori kurs (data forecast FR-06). Body opsional `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`, default 2 tahun terakhir. Idempotent. Header secret sama seperti di atas |
 
 ---
