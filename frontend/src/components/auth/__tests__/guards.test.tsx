@@ -39,9 +39,11 @@ describe("GuestOnly", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/transactions"));
   });
 
-  it("belum login → tampilkan form", async () => {
+  it("form langsung tampil selama sesi dicek, tetap tampil kalau belum login", async () => {
     mockApi(() => ({ status: 401, data: errorBody("UNAUTHORIZED", "x") }));
     renderWithProviders(<GuestOnly>form</GuestOnly>);
-    expect(await screen.findByText("form")).toBeInTheDocument();
+    expect(screen.getByText("form")).toBeInTheDocument();
+    await waitFor(() => expect(replace).not.toHaveBeenCalled());
+    expect(screen.getByText("form")).toBeInTheDocument();
   });
 });

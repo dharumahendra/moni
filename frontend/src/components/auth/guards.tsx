@@ -28,7 +28,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return children;
 }
 
-/** Halaman tamu (masuk/daftar). Sudah login → ke `?next=` atau beranda. */
+/**
+ * Halaman tamu (masuk/daftar). Form langsung tampil (tanpa menunggu cek sesi) supaya halaman bisa
+ * di-prerender; kalau ternyata sudah login → ke `?next=` atau beranda.
+ */
 export function GuestOnly({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();
@@ -39,6 +42,6 @@ export function GuestOnly({ children }: { children: React.ReactNode }) {
     router.replace(safeNextPath(next));
   }, [status, router]);
 
-  if (status !== "unauthenticated") return <FullPageLoader />;
+  if (status === "authenticated") return <FullPageLoader />;
   return children;
 }
