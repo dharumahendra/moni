@@ -130,6 +130,30 @@ Log backend berformat JSON satu baris per event (`pino`), jadi bisa difilter di 
 
 Level log bisa diubah lewat variable `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`).
 
+### Akun demo (UAT)
+
+Dua akun berisi data realistis supaya tester dan frontend langsung melihat dashboard terisi:
+
+| Email | Skenario |
+|---|---|
+| `demo.aman@moni.test` | Goal Australia AUD 4.000 (±11 bulan), gaji tetap, tabungan rutin → **ON_TRACK** |
+| `demo.defisit@moni.test` | Goal Jepang JPY 900.000 (5 bulan), gaji part-time, Hiburan melonjak → **DEFICIT** + alert `DEFICIT_RISK` & `OVERSPENDING` dengan rekomendasi pemangkasan |
+
+Isi tiap akun: 3 bulan transaksi. Data 31–90 hari lalu di-upload sebagai mutasi CSV (kategori otomatis), 30 hari terakhir dicatat manual. Tanggal selalu relatif ke hari script dijalankan.
+
+Password keduanya sama, disimpan di variable Railway `DEMO_PASSWORD` (service `backend`, staging), **tidak** di repo. Bagikan ke tim lewat chat.
+
+Membuat atau me-reset (akun lama dihapus lewat `DELETE /auth/me` lalu dibuat ulang):
+
+```powershell
+$env:DEMO_API_URL = 'https://<STAGING_URL>/api/v1'
+$env:DEMO_PASSWORD = '<DEMO_PASSWORD>'
+$env:INTERNAL_CRON_SECRET = '<INTERNAL_CRON_SECRET>'   # opsional: picu cron supaya alert langsung muncul
+npm run seed:demo
+```
+
+Script hanya memakai API publik, jadi tidak perlu akses database. Register/login dibatasi 10 per IP per 15 menit; satu kali jalan memakai 6, jadi beri jeda 15 menit sebelum menjalankan ulang. Memicu cron juga menghitung ulang goal user lain di environment tersebut (sama seperti cron harian).
+
 ### Keamanan (checklist sebelum production)
 
 | Hal | Status |
