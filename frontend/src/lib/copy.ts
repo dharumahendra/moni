@@ -33,9 +33,17 @@ export const copy = {
     submitting: "Memproses…",
     tagline: "Tabungan keberangkatan yang ikut menyesuaikan kurs",
   },
-  home: {
-    greeting: (name: string) => `Halo, ${name}`,
-    placeholder: "Dashboard sedang disiapkan.",
+  nav: {
+    dashboard: "Dashboard",
+    transactions: "Transaksi",
+    goals: "Target",
+    profile: "Profil",
+    mainLabel: "Navigasi utama",
+    skipToContent: "Lewati ke konten",
+    avatarLabel: (name: string) => `Profil ${name}`,
+  },
+  comingSoon: "Halaman ini sedang disiapkan.",
+  profile: {
     logout: "Keluar",
   },
   rate: {

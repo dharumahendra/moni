@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, onSessionExpired, refreshSession, request, tokenStore } from "@/lib/api";
+import { HOME_PATH } from "@/lib/routes";
 import type { LoginInput, RegisterInput, Session, User } from "@/types/api";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
@@ -15,6 +16,8 @@ export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 type AuthContextValue = {
   status: AuthStatus;
   user: User | null;
+  /** true kalau sesi berakhir karena user menekan Keluar (bukan sesi kedaluwarsa). */
+  loggedOut: boolean;
   login: (input: LoginInput) => Promise<User>;
   /** Daftar lalu langsung login. */
   register: (input: RegisterInput) => Promise<User>;
@@ -23,27 +26,30 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-type State = { status: AuthStatus; user: User | null };
+type State = { status: AuthStatus; user: User | null; loggedOut: boolean };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<State>({ status: "loading", user: null });
+  const [state, setState] = useState<State>({ status: "loading", user: null, loggedOut: false });
 
-  const signedOut = useCallback(() => {
-    tokenStore.set(null);
-    queryClient.clear();
-    setState({ status: "unauthenticated", user: null });
-  }, [queryClient]);
+  const signedOut = useCallback(
+    (loggedOut = false) => {
+      tokenStore.set(null);
+      queryClient.clear();
+      setState({ status: "unauthenticated", user: null, loggedOut });
+    },
+    [queryClient],
+  );
 
   // Pulihkan sesi dari cookie saat aplikasi dibuka.
   useEffect(() => {
     let cancelled = false;
     refreshSession()
       .then((session) => {
-        if (!cancelled) setState({ status: "authenticated", user: session.user });
+        if (!cancelled) setState({ status: "authenticated", user: session.user, loggedOut: false });
       })
       .catch(() => {
-        if (!cancelled) setState({ status: "unauthenticated", user: null });
+        if (!cancelled) setState({ status: "unauthenticated", user: null, loggedOut: false });
       });
     return () => {
       cancelled = true;
@@ -51,12 +57,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Refresh gagal di tengah pemakaian (cookie kedaluwarsa/dicabut) → keluar.
-  useEffect(() => onSessionExpired(signedOut), [signedOut]);
+  useEffect(() => onSessionExpired(() => signedOut()), [signedOut]);
 
   const login = useCallback(async (input: LoginInput) => {
     const session = await request<Session>({ url: "/auth/login", method: "POST", data: input });
     tokenStore.set(session.accessToken);
-    setState({ status: "authenticated", user: session.user });
+    setState({ status: "authenticated", user: session.user, loggedOut: false });
     return session.user;
   }, []);
 
@@ -74,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Tetap keluar di sisi client walaupun request gagal (mis. offline).
     } finally {
-      signedOut();
+      signedOut(true);
     }
   }, [signedOut]);
 
@@ -93,7 +99,7 @@ export function useAuth(): AuthContextValue {
 }
 
 /** Hanya izinkan redirect ke path internal (cegah open redirect lewat `?next=`). */
-export function safeNextPath(next: string | null | undefined, fallback = "/"): string {
+export function safeNextPath(next: string | null | undefined, fallback = HOME_PATH): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
 }

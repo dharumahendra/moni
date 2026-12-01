@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost" | "dangerGhost";
 type Size = "md" | "sm";
 
 export type ButtonProps = React.ComponentProps<"button"> & {
@@ -19,6 +19,8 @@ const variants: Record<Variant, string> = {
   secondary: "bg-surface border-primary text-primary hover:bg-page",
   danger: "bg-alert border-alert text-white hover:bg-alert/90",
   ghost: "bg-transparent border-transparent text-secondary hover:bg-page",
+  /** Aksi berisiko tanpa latar, mis. "Keluar" di Profil. */
+  dangerGhost: "bg-transparent border-transparent text-alert hover:bg-alert-bg",
 };
 
 const sizes: Record<Size, string> = {
