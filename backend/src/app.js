@@ -8,6 +8,7 @@ import { createHealthRouter } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createGoalRouter } from './routes/goals.js';
 import { createCategoryRouter } from './routes/categories.js';
+import { createTransactionRouter } from './routes/transactions.js';
 import { createExchangeRateRouter } from './routes/exchangeRates.js';
 import { createCronRouter } from './routes/cron.js';
 
@@ -29,6 +30,7 @@ export function createApp({ db, prisma, config, corsOrigin = '*' }) {
   app.use('/api/v1/auth', createAuthRouter({ prisma, config: appConfig }));
   app.use('/api/v1/goals', createGoalRouter({ prisma, config: appConfig }));
   app.use('/api/v1/categories', createCategoryRouter({ prisma, config: appConfig }));
+  app.use('/api/v1/transactions', createTransactionRouter({ prisma, config: appConfig }));
   app.use('/api/v1/exchange-rates', createExchangeRateRouter({ prisma, config: appConfig }));
   app.use('/api/v1/internal/cron', createCronRouter({ prisma, config: appConfig }));
 
