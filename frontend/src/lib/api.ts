@@ -110,8 +110,7 @@ export function refreshSession(): Promise<Session> {
     .post<ApiEnvelope<Session>>("/auth/refresh")
     .then((res) => {
       tokenStore.set(res.data.data.accessToken);
-      // 204 No Content (mis. DELETE) tidak punya body.
-  return res.data?.data;
+      return res.data.data;
     })
     .finally(() => {
       refreshPromise = null;
