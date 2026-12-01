@@ -1,29 +1,13 @@
 import { z } from 'zod';
 import { SUPPORTED_CURRENCIES } from '../lib/currencies.js';
+import { positiveAmount, todayInJakarta } from './common.js';
 
 export const GOAL_STATUSES = ['ACTIVE', 'ACHIEVED', 'CANCELLED'];
 
-// Tanggal hari ini (YYYY-MM-DD) menurut WIB, karena pengguna MONI berada di Indonesia
-// dan server cloud biasanya berjalan di UTC.
-export function todayInJakarta(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now);
-}
+// Diekspor ulang supaya import lama (`validators/goals.js`) tetap berfungsi.
+export { todayInJakarta };
 
-// Nominal uang dikirim sebagai string (disarankan) atau number, lalu disimpan sebagai string
-// supaya Prisma menyimpannya ke kolom Decimal(14, 2) tanpa melewati aritmatika float.
-const amount = z
-  .union([z.string().trim(), z.number()], { error: 'Nominal target wajib diisi' })
-  .transform(String)
-  .pipe(
-    z
-      .string()
-      // `abort` supaya nominal yang formatnya salah tidak ikut dicek "> 0" (pesan dobel).
-      .regex(/^\d{1,12}(\.\d{1,2})?$/, {
-        error: 'Nominal target harus angka positif dengan maksimal 2 angka desimal',
-        abort: true,
-      })
-      .refine((value) => Number(value) > 0, 'Nominal target harus lebih dari 0'),
-  );
+const amount = positiveAmount('Nominal target');
 
 const goalFields = {
   destinationCountry: z.string().trim().min(1).max(100, 'Negara tujuan maksimal 100 karakter').nullable().optional(),
