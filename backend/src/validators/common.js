@@ -24,3 +24,9 @@ export function positiveAmount(label) {
         .refine((value) => Number(value) > 0, `${label} harus lebih dari 0`),
     );
 }
+
+// Parameter pagination standar: `{ data, meta: { page, perPage, total } }` (BACKEND_DEVOPS_PLAN M7.1).
+export const paginationQuery = {
+  page: z.coerce.number().int().min(1).default(1),
+  perPage: z.coerce.number().int().min(1).max(100, 'perPage maksimal 100').default(20),
+};
