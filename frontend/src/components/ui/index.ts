@@ -7,3 +7,4 @@ export { PasswordInput } from "./PasswordInput";
 export { ProgressBar } from "./ProgressBar";
 export { SegmentedTabs, type SegmentedOption } from "./SegmentedTabs";
 export { Select, type SelectProps } from "./Select";
+export { ConfirmDialog, Dialog } from "./Dialog";
