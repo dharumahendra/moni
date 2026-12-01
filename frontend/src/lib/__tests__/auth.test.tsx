@@ -6,11 +6,12 @@ import { errorBody, mockApi, sessionBody } from "@/test/mockAdapter";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 function Probe() {
-  const { status, user, login, register, logout } = useAuth();
+  const { status, user, loggedOut, login, register, logout } = useAuth();
   return (
     <div>
       <p>status:{status}</p>
       <p>user:{user?.name ?? "-"}</p>
+      <p>loggedOut:{String(loggedOut)}</p>
       <button onClick={() => login({ email: "budi@contoh.com", password: "rahasia123" }).catch(() => {})}>login</button>
       <button onClick={() => register({ name: "Budi", email: "budi@contoh.com", password: "rahasia123" })}>register</button>
       <button onClick={() => logout()}>logout</button>
@@ -71,6 +72,7 @@ describe("AuthProvider", () => {
     await screen.findByText("status:authenticated");
     await userEvent.click(screen.getByText("logout"));
     expect(await screen.findByText("status:unauthenticated")).toBeInTheDocument();
+    expect(screen.getByText("loggedOut:true")).toBeInTheDocument();
     expect(tokenStore.get()).toBeNull();
   });
 
@@ -89,15 +91,16 @@ describe("AuthProvider", () => {
       await request({ url: "/goals" }).catch(() => {});
     });
     await waitFor(() => expect(screen.getByText("status:unauthenticated")).toBeInTheDocument());
+    expect(screen.getByText("loggedOut:false")).toBeInTheDocument();
   });
 });
 
 describe("safeNextPath", () => {
   it("hanya menerima path internal", () => {
     expect(safeNextPath("/goals?x=1")).toBe("/goals?x=1");
-    expect(safeNextPath("https://jahat.com")).toBe("/");
-    expect(safeNextPath("//jahat.com")).toBe("/");
-    expect(safeNextPath("/\\jahat.com")).toBe("/");
-    expect(safeNextPath(null, "/dashboard")).toBe("/dashboard");
+    expect(safeNextPath("https://jahat.com")).toBe("/dashboard");
+    expect(safeNextPath("//jahat.com")).toBe("/dashboard");
+    expect(safeNextPath("/\\jahat.com")).toBe("/dashboard");
+    expect(safeNextPath(null)).toBe("/dashboard");
   });
 });

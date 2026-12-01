@@ -1,14 +1,7 @@
-import { RequireAuth } from "@/components/auth/guards";
-import { TemporaryHome } from "@/components/auth/TemporaryHome";
+import { redirect } from "next/navigation";
+import { HOME_PATH } from "@/lib/routes";
 
-// Konten halaman ini baru dirender setelah sesi dipulihkan di browser (token di memori, cookie refresh milik
-// domain backend), jadi navigasi ke sini memang tidak instan.
-export const instant = false;
-
+// Beranda = dashboard. Kalau belum login, guard di grup (app) yang mengarahkan ke /login.
 export default function Home() {
-  return (
-    <RequireAuth>
-      <TemporaryHome />
-    </RequireAuth>
-  );
+  redirect(HOME_PATH);
 }

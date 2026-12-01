@@ -42,11 +42,6 @@ export const copy = {
     skipToContent: "Lewati ke konten",
     avatarLabel: (name: string) => `Profil ${name}`,
   },
-  home: {
-    greeting: (name: string) => `Halo, ${name}`,
-    placeholder: "Dashboard sedang disiapkan.",
-    logout: "Keluar",
-  },
   comingSoon: "Halaman ini sedang disiapkan.",
   profile: {
     logout: "Keluar",

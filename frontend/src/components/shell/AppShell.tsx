@@ -110,16 +110,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main id="konten" tabIndex={-1} className="flex-1 px-4 pt-5 pb-24 outline-none md:px-8 md:pt-7 md:pb-10">
-          <div className="w-full max-w-5xl">
-            {/* Baris judul: desktop judul kiri + avatar kanan (handoff §5). */}
-            <div className="mb-5 flex min-h-9 items-center justify-between gap-4 md:mb-6">
-              {title && <h1 className="text-h1">{title}</h1>}
-              <div className="ml-auto hidden md:block">
-                <AvatarLink name={name} />
-              </div>
+          {/* Baris judul: desktop judul kiri + avatar kanan (handoff §5). */}
+          <div className="mb-5 flex min-h-9 items-center justify-between gap-4 md:mb-6">
+            {title && <h1 className="text-h1">{title}</h1>}
+            <div className="ml-auto hidden md:block">
+              <AvatarLink name={name} />
             </div>
-            {children}
           </div>
+          <div className="w-full max-w-6xl">{children}</div>
         </main>
       </div>
 
