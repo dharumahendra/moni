@@ -69,3 +69,72 @@ export function fakeGoalPrisma() {
     },
   };
 }
+
+// Prisma palsu untuk tabel categories + transactions, hanya mendukung query yang dipakai
+// categories router dan transactionService. `categories` diisi id UUID supaya lolos validasi.
+export function fakeTransactionPrisma() {
+  const categories = [
+    { id: '11111111-1111-4111-8111-111111111111', name: 'Makanan Pokok', type: 'ESSENTIAL' },
+    { id: '22222222-2222-4222-8222-222222222222', name: 'Hiburan', type: 'NON_ESSENTIAL' },
+  ];
+  const transactions = [];
+  let categoryQueries = 0;
+
+  const withCategory = (t) => ({ ...t, category: categories.find((c) => c.id === t.categoryId) ?? null });
+  const matches = (t, where) =>
+    t.userId === where.userId &&
+    (!where.type || t.type === where.type) &&
+    (!where.categoryId || t.categoryId === where.categoryId) &&
+    (!where.date?.gte || t.date >= where.date.gte) &&
+    (!where.date?.lte || t.date <= where.date.lte);
+
+  return {
+    categories,
+    transactions,
+    get categoryQueries() {
+      return categoryQueries;
+    },
+    category: {
+      async findMany() {
+        categoryQueries += 1;
+        return categories.map((c) => ({ ...c }));
+      },
+      async findUnique({ where }) {
+        return categories.find((c) => c.id === where.id) ?? null;
+      },
+    },
+    transaction: {
+      async create({ data }) {
+        const t = { id: `trx-${transactions.length + 1}`, categoryId: null, description: null, csvUploadId: null, createdAt: new Date(), ...data };
+        transactions.push(t);
+        return withCategory(t);
+      },
+      async findFirst({ where }) {
+        const t = transactions.find((x) => x.id === where.id && x.userId === where.userId);
+        return t ? { ...t } : null;
+      },
+      async findUnique({ where }) {
+        const t = transactions.find((x) => x.id === where.id);
+        return t ? withCategory(t) : null;
+      },
+      async findMany({ where, skip = 0, take = Infinity }) {
+        return transactions
+          .filter((t) => matches(t, where))
+          .sort((a, b) => b.date - a.date || b.createdAt - a.createdAt)
+          .slice(skip, skip + take)
+          .map(withCategory);
+      },
+      async count({ where }) {
+        return transactions.filter((t) => matches(t, where)).length;
+      },
+      async update({ where, data }) {
+        const t = transactions.find((x) => x.id === where.id);
+        Object.assign(t, data);
+        return withCategory(t);
+      },
+      async delete({ where }) {
+        transactions.splice(transactions.findIndex((x) => x.id === where.id), 1);
+      },
+    },
+  };
+}

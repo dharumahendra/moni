@@ -125,6 +125,78 @@ Soft-delete: status menjadi `CANCELLED`, data tetap tersimpan karena riwayat kal
 
 ---
 
+## Kategori (FR-12) 🔒
+
+### `GET /categories`
+
+Kategori standar global (sama untuk semua user), diisi otomatis oleh seed saat deploy (`prisma/seed.js`). Diurutkan `ESSENTIAL` dulu, lalu nama. Hanya kategori `NON_ESSENTIAL` yang nantinya direkomendasikan untuk dipangkas (FR-11).
+
+- `200` → `{ "data": { "categories": [{ "id": "…", "name": "Hiburan", "type": "NON_ESSENTIAL" }] } }`
+
+| Esensial | Non-esensial |
+|---|---|
+| Makanan Pokok, Transportasi, Sewa/Kos, Tagihan Utilitas, Pendidikan, Kesehatan | Hiburan, Makan di Luar, Langganan Digital, Belanja Pakaian, Kopi/Snack, Gadget |
+
+---
+
+## Transaksi (FR-03) 🔒
+
+Objek transaksi:
+
+```json
+{
+  "id": "b1a2...",
+  "date": "2026-02-10",
+  "amount": "35000.75",
+  "type": "EXPENSE",
+  "categoryId": "c3d4...",
+  "category": { "id": "c3d4...", "name": "Kopi/Snack", "type": "NON_ESSENTIAL" },
+  "description": "Kopi susu",
+  "source": "MANUAL",
+  "csvUploadId": null,
+  "createdAt": "2026-02-10T08:00:00.000Z"
+}
+```
+
+| Field | Aturan |
+|---|---|
+| `date` | Wajib. `YYYY-MM-DD`, tidak boleh di masa depan (WIB) |
+| `amount` | Wajib. Nominal dalam **IDR**, > 0, maks. 2 angka desimal. String (disarankan) atau number |
+| `type` | Wajib. `INCOME` atau `EXPENSE` (tidak peka huruf besar/kecil) |
+| `categoryId` | Opsional, UUID dari `GET /categories`, boleh `null`. Kategori yang tidak ada → `400 UNKNOWN_CATEGORY` |
+| `description` | Opsional, maks. 255 karakter, boleh `null` |
+| `source` | `MANUAL` (dari endpoint ini) atau `CSV` (FR-04). Tidak bisa diisi lewat body |
+
+### `POST /transactions`
+
+Body: `{ date, amount, type, categoryId?, description? }`
+
+- `201` → `{ "data": { "transaction" } }` · `400 VALIDATION_ERROR` · `400 UNKNOWN_CATEGORY`
+
+### `GET /transactions?from=&to=&type=&categoryId=&page=&perPage=`
+
+Semua filter opsional. `from`/`to` inklusif (`YYYY-MM-DD`), `page` mulai 1, `perPage` default 20 (maks. 100). Diurutkan dari tanggal terbaru.
+
+- `200` → `{ "data": { "transactions": [ ... ] }, "meta": { "page": 1, "perPage": 20, "total": 42 } }` · `400` kalau query tidak valid (mis. `from` > `to`)
+
+### `GET /transactions/:id`
+
+- `200` → `{ "data": { "transaction" } }` · `404 NOT_FOUND`
+
+### `PUT /transactions/:id`
+
+Update parsial (minimal satu field), aturan validasi sama seperti `POST`. Transaksi dari mutasi CSV hanya boleh diubah `categoryId`/`description`.
+
+- `200` → `{ "data": { "transaction" } }` · `400` · `404` · `409 CSV_TRANSACTION_LOCKED` (`details.lockedFields` berisi field yang ditolak)
+
+### `DELETE /transactions/:id`
+
+Hard delete.
+
+- `204` · `404`
+
+---
+
 ## Kurs (FR-05)
 
 | Method | Path | Keterangan |
@@ -165,3 +237,65 @@ Prediksi tren kurs `IDR → target` untuk beberapa hari ke depan. Backend mengam
 - `200` · `400 VALIDATION_ERROR` (query tidak valid) · `400 UNKNOWN_CURRENCY` (mata uang tidak dipantau) · `401`
 - `422 FORECAST_SERVICE_ERROR` — ml-service menolak data (mis. histori lebih pendek dari `window`)
 - `503 FORECAST_SERVICE_UNAVAILABLE` — ml-service tidak bisa dihubungi; endpoint lain tetap jalan normal
+
+---
+
+## Target Tabungan Harian (FR-07) 🔒
+
+### `GET /goals/:id/saving-calculation`
+
+Menghitung ulang target tabungan harian goal **saat itu juga**, lalu menyimpannya ke tabel `saving_calculations` (satu baris per goal per hari, di-upsert). Kalkulasi yang sama juga dijalankan otomatis untuk semua goal `ACTIVE` setiap selesai cron penarikan kurs (`POST /internal/cron/fetch-exchange-rate` → field `recalculation` di response-nya).
+
+```json
+{
+  "data": {
+    "savingCalculation": {
+      "id": "…",
+      "goalId": "…",
+      "date": "2026-12-01",
+      "status": "AT_RISK",
+      "reasons": ["RATE_WEAKENING"],
+      "goalAchieved": false,
+      "currency": "SGD",
+      "dailyTarget": "1065822.79",
+      "daysRemaining": 100,
+      "requiredAmountIdr": "126582278.49",
+      "collectedIdr": "20000000.00",
+      "remainingIdr": "106582278.49",
+      "savingCapacityPerDay": "6666666.66",
+      "rate": {
+        "latest": "0.00008",
+        "latestDate": "2026-12-01",
+        "predicted": "0.000079",
+        "changePercent": 1.2658,
+        "latestIdrPerUnit": "12500.00",
+        "predictedIdrPerUnit": "12658.23"
+      },
+      "forecast": { "model": "linear_regression", "mape": 0.5, "fallback": false, "horizonDays": 7, "staleRateDays": 0 }
+    }
+  }
+}
+```
+
+**Cara hitung** (semua nominal IDR, aritmatika Decimal, dibulatkan **ke atas** 2 desimal; logika di `backend/src/domain/sinkingFund.js`):
+
+| Besaran | Rumus |
+|---|---|
+| `rate.predicted` | Kurs **terburuk** (rupiah paling lemah) antara kurs aktual terbaru dan prediksi 7 hari ml-service. Prediksi rupiah menguat tidak dipakai untuk menurunkan target |
+| `requiredAmountIdr` | `targetAmount ÷ rate.predicted` (kurs disimpan sebagai "mata uang tujuan per 1 IDR") |
+| `collectedIdr` | Σ INCOME − Σ EXPENSE seluruh transaksi user, minimal 0 |
+| `daysRemaining` | `targetDate − hari ini (WIB)` |
+| `dailyTarget` | `remainingIdr ÷ daysRemaining`; seluruh sisa kalau tenggat hari ini/terlewat; `0` kalau tercapai |
+| `savingCapacityPerDay` | (income − expense) 90 hari terakhir ÷ jumlah hari sejak transaksi pertama di jendela itu. `null` kalau belum ada pemasukan |
+
+**Status** (yang paling parah menang; semua alasan tetap ada di `reasons`):
+
+| Status | Alasan (`reasons`) |
+|---|---|
+| `DEFICIT` | `DEADLINE_PASSED` (tenggat lewat, dana kurang) · `EXCEEDS_SAVING_CAPACITY` (`dailyTarget` > `savingCapacityPerDay`) |
+| `AT_RISK` | `RATE_WEAKENING` (rupiah diprediksi melemah > 1%) · `DAILY_TARGET_JUMP` (`dailyTarget` > 120% rata-rata 30 kalkulasi sebelumnya) |
+| `ON_TRACK` | Selain itu. `GOAL_ACHIEVED` → goal otomatis berstatus `ACHIEVED` |
+
+Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`). Prediksi di-cache per mata uang per tanggal kurs terbaru.
+
+- `200` · `401` · `404` · `409 GOAL_CANCELLED` · `503 RATES_UNAVAILABLE` (belum ada data kurs untuk mata uang goal)

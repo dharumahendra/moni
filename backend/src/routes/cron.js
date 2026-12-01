@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { runExchangeRateBackfillJob, runExchangeRateFetchJob } from '../services/exchangeRateJob.js';
+import { runDailyPipeline } from '../services/dailyPipeline.js';
+import { runExchangeRateBackfillJob } from '../services/exchangeRateJob.js';
 import { backfillBodySchema } from '../validators/exchangeRates.js';
 
 // FR-05 (API Design Overview di PRD): "/internal/cron/*" — dipanggil scheduler (node-cron di
 // dalam proses, atau scheduler eksternal) / operator, bukan oleh user biasa. Diproteksi
-// shared secret, bukan JWT user.
+// shared secret (bukan JWT user).
 export function createCronRouter({ prisma, config }) {
   const router = Router();
 
@@ -16,8 +17,10 @@ export function createCronRouter({ prisma, config }) {
     next();
   });
 
+  // Setelah kurs tersimpan, target harian semua goal aktif dihitung ulang (FR-07),
+  // lihat services/dailyPipeline.js.
   router.post('/fetch-exchange-rate', async (req, res) => {
-    res.json(await runExchangeRateFetchJob({ prisma, config }));
+    res.json(await runDailyPipeline({ prisma, config }));
   });
 
   // Isi histori kurs (data training FR-06) di environment yang database-nya tidak bisa diakses
