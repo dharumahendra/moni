@@ -46,19 +46,26 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 border font-semibold whitespace-nowrap transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary",
-        "disabled:cursor-not-allowed disabled:border-disabled-bg disabled:bg-disabled-bg disabled:text-disabled-fg",
-        pill ? "rounded-full" : "rounded-lg",
-        fullWidth && "w-full",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={buttonClass({ variant, size, pill, fullWidth, className })}
       {...props}
     >
       {loading ? loadingLabel : children}
     </button>
+  );
+}
+
+type ButtonStyle = Pick<ButtonProps, "variant" | "size" | "pill" | "fullWidth" | "className">;
+
+/** Kelas tombol, juga untuk `<Link>` yang tampil seperti tombol. */
+export function buttonClass({ variant = "primary", size = "md", pill = false, fullWidth = false, className }: ButtonStyle = {}) {
+  return cn(
+    "inline-flex items-center justify-center gap-2 border font-semibold whitespace-nowrap transition-colors",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary",
+    "disabled:cursor-not-allowed disabled:border-disabled-bg disabled:bg-disabled-bg disabled:text-disabled-fg",
+    pill ? "rounded-full" : "rounded-lg",
+    fullWidth && "w-full",
+    variants[variant],
+    sizes[size],
+    className,
   );
 }
