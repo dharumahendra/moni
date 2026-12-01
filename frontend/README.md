@@ -1,15 +1,23 @@
 # MONI — Frontend
 
-Folder ini disiapkan untuk aplikasi web MONI (dikerjakan Razaqi). Belum ada kode. Inisialisasi project langsung **di dalam folder ini**. Contoh dengan Vite + React:
+Aplikasi web MONI (dikerjakan Razaqi): Next.js 16 (App Router) + TypeScript + Tailwind CSS v4.
 
 ```bash
 cd frontend
-npm create vite@latest . -- --template react
 npm install
-npm run dev   # http://localhost:5173 — port ini sudah diizinkan CORS backend lokal & staging
+cp .env.example .env.local   # lalu sesuaikan NEXT_PUBLIC_API_URL
+npm run dev                  # http://localhost:5173 — port ini sudah diizinkan CORS backend lokal & staging
 ```
 
-Framework lain (Next.js, Vue, dsb.) juga boleh. Yang penting `package.json` ada di `frontend/`, bukan di root repo.
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Dev server di port 5173 (port 3000 dipakai backend) |
+| `npm run build` / `npm start` | Build & jalankan versi production |
+| `npm run lint` | ESLint |
+| `npm run type-check` | Cek tipe TypeScript |
+| `npm test` | Unit test (Jest + React Testing Library) |
+
+Untuk backend lokal, `.env` di root repo harus berisi `CORS_ORIGIN=http://localhost:5173` (bukan `*`: dengan `*` backend mematikan credentials sehingga cookie refresh token tidak terkirim).
 
 ## Menghubungkan ke backend
 
