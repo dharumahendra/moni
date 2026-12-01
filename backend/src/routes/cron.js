@@ -1,7 +1,14 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
+import { HttpError } from '../lib/errors.js';
 import { runDailyPipeline } from '../services/dailyPipeline.js';
 import { runExchangeRateBackfillJob } from '../services/exchangeRateJob.js';
 import { backfillBodySchema } from '../validators/exchangeRates.js';
+
+// Perbandingan waktu-konstan: hash dulu supaya panjang sama (timingSafeEqual menolak panjang
+// berbeda) dan lama perbandingan tidak membocorkan berapa karakter yang sudah cocok.
+const digest = (value) => createHash('sha256').update(String(value)).digest();
+const secretMatches = (provided, expected) => typeof provided === 'string' && timingSafeEqual(digest(provided), digest(expected));
 
 // FR-05 (API Design Overview di PRD): "/internal/cron/*" — dipanggil scheduler (node-cron di
 // dalam proses, atau scheduler eksternal) / operator, bukan oleh user biasa. Diproteksi
@@ -11,8 +18,16 @@ export function createCronRouter({ prisma, config }) {
 
   router.use((req, res, next) => {
     const { internalCronSecret } = config.exchangeRate;
-    if (internalCronSecret && req.get('x-internal-cron-secret') !== internalCronSecret) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    if (!internalCronSecret) {
+      // Lokal/test boleh tanpa secret. Di production endpoint ini ditutup sampai secret diset,
+      // supaya siapa pun tidak bisa memicu pipeline/backfill yang berat.
+      if (config.env === 'production') {
+        return next(new HttpError(503, 'CRON_SECRET_NOT_CONFIGURED', 'INTERNAL_CRON_SECRET belum diset'));
+      }
+      return next();
+    }
+    if (!secretMatches(req.get('x-internal-cron-secret'), internalCronSecret)) {
+      return next(new HttpError(401, 'UNAUTHORIZED', 'Header x-internal-cron-secret tidak valid'));
     }
     next();
   });

@@ -28,6 +28,9 @@ export const config = {
     rateLimit: { windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX || 10) },
   },
 
+  // Batas umum POST/PUT/PATCH/DELETE per user (atau per IP kalau belum login) per 15 menit.
+  writeRateLimit: { windowMs: 15 * 60 * 1000, max: Number(process.env.WRITE_RATE_LIMIT_MAX || 300) },
+
   exchangeRate: {
     // Pakai `||` (bukan `??`) di seluruh field ini: docker-compose meneruskan variabel
     // yang tidak diset di .env sebagai string kosong, bukan `undefined`, jadi `??` tidak

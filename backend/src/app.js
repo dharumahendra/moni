@@ -1,10 +1,12 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { config as defaultConfig } from './config.js';
 import { HttpError } from './lib/errors.js';
 import { logger as defaultLogger, requestLogger } from './lib/logger.js';
+import { writeRateLimit } from './middleware/writeRateLimit.js';
 import { createHealthRouter } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createGoalRouter } from './routes/goals.js';
@@ -13,6 +15,7 @@ import { createTransactionRouter } from './routes/transactions.js';
 import { createExchangeRateRouter } from './routes/exchangeRates.js';
 import { createCronRouter } from './routes/cron.js';
 import { createCsvUploadRouter } from './routes/csvUploads.js';
+import { createAlertRouter } from './routes/alerts.js';
 
 // App dibuat lewat fungsi (tanpa listen) supaya test bisa memakai database/prisma palsu.
 // `config` boleh sebagian: bagian yang tidak diisi test memakai nilai dari config.js.
@@ -28,8 +31,12 @@ export function createApp({ db, prisma, config, corsOrigin = '*', logger = defau
   app.set('trust proxy', appConfig.trustProxy);
   // `credentials` wajib supaya browser mau mengirim cookie refresh token lintas origin.
   app.use(cors({ origin: corsOrigin === '*' ? '*' : corsOrigin.split(','), credentials: corsOrigin !== '*' }));
+  // Header keamanan standar (nosniff, HSTS, frame-ancestors, dst). API ini hanya mengirim JSON,
+  // jadi default helmet aman tanpa penyesuaian CSP.
+  app.use(helmet());
   app.use(express.json());
   app.use(cookieParser());
+  app.use(writeRateLimit({ config: appConfig }));
 
   app.use(
     '/api/v1/health',
@@ -40,6 +47,7 @@ export function createApp({ db, prisma, config, corsOrigin = '*', logger = defau
   app.use('/api/v1/categories', createCategoryRouter({ prisma, config: appConfig }));
   app.use('/api/v1/transactions', createTransactionRouter({ prisma, config: appConfig }));
   app.use('/api/v1/csv-uploads', createCsvUploadRouter({ prisma, config: appConfig }));
+  app.use('/api/v1/alerts', createAlertRouter({ prisma, config: appConfig }));
   app.use('/api/v1/exchange-rates', createExchangeRateRouter({ prisma, config: appConfig }));
   app.use('/api/v1/internal/cron', createCronRouter({ prisma, config: appConfig }));
 

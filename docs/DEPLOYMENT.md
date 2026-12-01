@@ -130,6 +130,19 @@ Log backend berformat JSON satu baris per event (`pino`), jadi bisa difilter di 
 
 Level log bisa diubah lewat variable `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`).
 
+### Keamanan (checklist sebelum production)
+
+| Hal | Status |
+|---|---|
+| Header keamanan (`helmet`: nosniff, HSTS, frame-ancestors) | ✅ otomatis |
+| Rate limit: semua endpoint tulis 300/user/15 menit, register/login 10/IP, upload CSV 20/user | ✅ otomatis (`WRITE_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `CSV_UPLOAD_RATE_LIMIT_MAX`) |
+| Error 500 tidak membocorkan pesan/stack (detail hanya di log dengan `requestId`) | ✅ diuji di `test/security.test.js` |
+| `INTERNAL_CRON_SECRET` wajib di production; tanpa itu `/internal/cron/*` ditolak `503` | ✅ otomatis, secret dibandingkan waktu-konstan |
+| `CORS_ORIGIN` = domain frontend saja (bukan `*`) | ⚠️ set manual; backend menulis `warn` di log kalau masih `*` di production |
+| `TRUST_PROXY=1` di Railway (rate limit butuh IP asli client) | ✅ sudah di staging |
+| Tidak ada secret ter-commit (`git log -p` pada `.env.example`, `docker-compose.yml`, `config.js`, workflow, `railway.json`) | ✅ dicek 2026-12-01: hanya placeholder dan nilai dummy CI |
+| `npm audit` | ⚠️ sisa 4 temuan *high* di `prisma` CLI (`deepmerge-ts`, `effect`): hanya dipakai saat membaca config Prisma ketika migrasi, tidak menyentuh input user. Perbaikannya butuh upgrade besar ke Prisma 7 (driver adapter, `prisma.config.ts`), dijadwalkan terpisah |
+
 ## 5. Catatan Integrasi Frontend
 
 - Base URL API staging: `https://<STAGING_URL>/api/v1` (kontrak di `docs/API.md`).

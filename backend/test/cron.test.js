@@ -43,15 +43,36 @@ describe('POST /api/v1/internal/cron/fetch-exchange-rate', () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.savedCount, 1);
-    assert.deepEqual(res.body.recalculation, { processed: 0, failed: 0, byStatus: { ON_TRACK: 0, AT_RISK: 0, DEFICIT: 0 }, achieved: 0 });
+    assert.deepEqual(res.body.recalculation, {
+      processed: 0,
+      failed: 0,
+      byStatus: { ON_TRACK: 0, AT_RISK: 0, DEFICIT: 0 },
+      achieved: 0,
+      alertsCreated: 0,
+      alertFailures: 0,
+    });
   });
 
   test('menolak request tanpa header secret yang benar', async () => {
     const res = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig('rahasia') })).post(
       '/api/v1/internal/cron/fetch-exchange-rate',
     );
+    const wrong = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig('rahasia') }))
+      .post('/api/v1/internal/cron/fetch-exchange-rate')
+      .set('x-internal-cron-secret', 'rahasia-salah-dan-lebih-panjang');
 
     assert.equal(res.status, 401);
+    assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    assert.equal(wrong.status, 401);
+  });
+
+  test('di production tanpa INTERNAL_CRON_SECRET endpoint ditutup (503), bukan terbuka', async () => {
+    const res = await request(
+      createApp({ db: healthyDb, prisma: fakePrisma(), config: { ...baseConfig(undefined), env: 'production' } }),
+    ).post('/api/v1/internal/cron/fetch-exchange-rate');
+
+    assert.equal(res.status, 503);
+    assert.equal(res.body.error.code, 'CRON_SECRET_NOT_CONFIGURED');
   });
 
   test('menerima request dengan header secret yang benar', async () => {

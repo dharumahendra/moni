@@ -94,6 +94,7 @@ Jalankan dari folder `backend/`.
 | `npm run db:studio` | Membuka Prisma Studio (GUI) untuk lihat/edit data |
 | `npm run db:seed` | Isi kategori standar esensial/non-esensial (FR-12). Idempotent; otomatis dijalankan saat container start |
 | `npm run db:backfill-rates` | Isi histori kurs dari Frankfurter ke tabel `exchange_rates` (data training awal model FR-06) |
+| `npm run bench:dashboard` | Ukur waktu respons dashboard dengan 5.000 transaksi (`-- --transactions=50000` untuk mengubah). Data uji dihapus otomatis |
 
 ### Database schema (Prisma)
 
@@ -115,6 +116,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
 | POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
 | GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |
+| GET | `/api/v1/goals/:id/dashboard` | Seluruh data halaman dashboard dalam satu request: progress, target harian, kurs & prediksi, 5 transaksi terbaru, alert aktif (FR-08). Butuh login |
 | GET | `/api/v1/goals/:id/saving-calculation` | Target tabungan harian terkini + status `ON_TRACK`/`AT_RISK`/`DEFICIT` (FR-07). Butuh login |
 | GET | `/api/v1/categories` | Kategori standar esensial/non-esensial (FR-12). Butuh login |
 | GET, POST | `/api/v1/transactions` | List (filter `from`, `to`, `type`, `categoryId`, pagination) & catat transaksi manual (FR-03). Butuh login |
@@ -122,6 +124,9 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/transactions/upload-csv` | Upload mutasi rekening CSV (FR-04): parsing, auto-kategori, lewati baris rusak & duplikat. Butuh login |
 | GET | `/api/v1/csv-uploads` | Riwayat upload CSV. Butuh login |
 | DELETE | `/api/v1/csv-uploads/:id` | Hapus upload beserta transaksi CSV-nya (transaksi manual aman). Butuh login |
+| GET | `/api/v1/alerts` | Smart Alert milik user (filter `isRead`, `goalId`, pagination), dibuat otomatis oleh cron harian (FR-10). Butuh login |
+| PATCH | `/api/v1/alerts/:id/read` | Tandai alert sudah dibaca. Butuh login |
+| GET | `/api/v1/alerts/:id/recommendations` | Rekomendasi pemangkasan kategori non-esensial per bulan (FR-11). Butuh login |
 | GET | `/api/v1/exchange-rates/latest` | Kurs terbaru per pasangan mata uang yang sudah ditarik cron job |
 | GET | `/api/v1/exchange-rates/forecast` | Prediksi tren kurs (FR-06) — proxy ke `ml-service`. Butuh login (JWT). Query: `target` (wajib, mis. `AUD`), `horizon`, `model` (`linear_regression`/`moving_average`), `window` |
 | POST | `/api/v1/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs dari Frankfurter (dipakai scheduler, bukan user — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset) |

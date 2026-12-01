@@ -3,7 +3,7 @@ import { findOwnedOrThrow } from '../lib/ownership.js';
 
 // Bentuk goal yang dikirim ke client: nominal sebagai string (presisi Decimal tetap utuh)
 // dan tanggal target tanpa jam, sesuai kolom @db.Date.
-function toGoalResponse(goal) {
+export function toGoalResponse(goal) {
   return {
     id: goal.id,
     destinationCountry: goal.destinationCountry ?? null,

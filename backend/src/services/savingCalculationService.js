@@ -110,20 +110,36 @@ export function createSavingCalculationService({ prisma, config, rateOutlook, lo
     },
 
     // Dipanggil setelah cron kurs (FR-05 → FR-07). Satu goal gagal tidak menghentikan yang lain.
-    async recalculateAllActive() {
+    // `currencies`: hanya goal dengan mata uang ini (yang kursnya baru ditarik) yang dihitung ulang.
+    // `afterCalculate(goal, result)`: langkah lanjutan per goal (alert FR-10), mengembalikan jumlah
+    // alert yang dibuat. Gagalnya dicatat terpisah, tidak membatalkan kalkulasi yang sudah tersimpan.
+    async recalculateAllActive({ currencies, afterCalculate } = {}) {
       const today = todayInJakarta();
-      const goals = await prisma.goal.findMany({ where: { status: 'ACTIVE' } });
+      const goals = await prisma.goal.findMany({
+        where: { status: 'ACTIVE', ...(currencies && { targetCurrency: { in: currencies } }) },
+      });
       const summary = { processed: 0, failed: 0, byStatus: { ON_TRACK: 0, AT_RISK: 0, DEFICIT: 0 }, achieved: 0 };
+      if (afterCalculate) Object.assign(summary, { alertsCreated: 0, alertFailures: 0 });
 
       for (const goal of goals) {
+        let result;
         try {
-          const result = await calculateForGoal(goal, today);
+          result = await calculateForGoal(goal, today);
           summary.processed += 1;
           summary.byStatus[result.status] += 1;
           if (result.goalAchieved) summary.achieved += 1;
         } catch (err) {
           summary.failed += 1;
           logger.error({ goalId: goal.id, err }, 'Goal gagal dihitung ulang');
+          continue;
+        }
+
+        if (!afterCalculate) continue;
+        try {
+          summary.alertsCreated += await afterCalculate(goal, result, today);
+        } catch (err) {
+          summary.alertFailures += 1;
+          logger.error({ goalId: goal.id, err }, 'Alert goal gagal dibuat');
         }
       }
 

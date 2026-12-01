@@ -22,7 +22,7 @@ Base URL: `/api/v1` — lokal `http://localhost:3000/api/v1`, staging lihat `doc
 | `BAD_REQUEST` | 400 (mis. JSON rusak) |
 | `UNAUTHORIZED` | 401 |
 | `NOT_FOUND` | 404 |
-| `TOO_MANY_REQUESTS` | 429 |
+| `TOO_MANY_REQUESTS` | 429: semua `POST`/`PUT`/`PATCH`/`DELETE` dibatasi 300 per user per 15 menit (per IP kalau belum login); register/login 10 per IP dan upload CSV 20 per user punya batas sendiri. Header `RateLimit`/`RateLimit-Policy` menunjukkan sisa kuota |
 | `INTERNAL_ERROR` | 500 |
 
 ---
@@ -280,7 +280,7 @@ Menghapus upload **beserta seluruh transaksi CSV-nya**. Transaksi manual tidak t
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/exchange-rates/latest` | Kurs terbaru per pasangan mata uang dari tabel `exchange_rates` (diisi cron) |
-| POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset |
+| POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset (salah → `401 UNAUTHORIZED`). Di production tanpa secret, endpoint ditutup: `503 CRON_SECRET_NOT_CONFIGURED` |
 | POST | `/internal/cron/backfill-exchange-rate` | Isi histori kurs (data forecast FR-06). Body opsional `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`, default 2 tahun terakhir. Idempotent. Header secret sama seperti di atas |
 
 ---
@@ -374,6 +374,99 @@ Menghitung ulang target tabungan harian goal **saat itu juga**, lalu menyimpanny
 | `AT_RISK` | `RATE_WEAKENING` (rupiah diprediksi melemah > 1%) · `DAILY_TARGET_JUMP` (`dailyTarget` > 120% rata-rata 30 kalkulasi sebelumnya) |
 | `ON_TRACK` | Selain itu. `GOAL_ACHIEVED` → goal otomatis berstatus `ACHIEVED` |
 
-Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`). Prediksi di-cache per mata uang per tanggal kurs terbaru.
+Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`), dan ml-service tidak dicoba lagi selama 60 detik supaya request tidak ikut melambat. Prediksi di-cache per mata uang per tanggal kurs terbaru.
 
 - `200` · `401` · `404` · `409 GOAL_CANCELLED` · `503 RATES_UNAVAILABLE` (belum ada data kurs untuk mata uang goal)
+
+---
+
+## Dashboard Sinking Fund (FR-08) 🔒
+
+### `GET /goals/:id/dashboard`
+
+Semua data halaman dashboard dalam **satu request**. Target harian dihitung ulang saat itu juga (sama seperti `saving-calculation`), jadi transaksi yang baru dicatat langsung tercermin.
+
+```json
+{
+  "data": {
+    "dashboard": {
+      "goal": { "id": "…", "destinationCountry": "Australia", "targetCurrency": "AUD", "targetDate": "2027-12-31", "targetAmount": "15000", "status": "ACTIVE", "createdAt": "…", "updatedAt": "…" },
+      "status": "AT_RISK",
+      "reasons": ["RATE_WEAKENING"],
+      "progress": { "collectedIdr": "40000000.00", "targetIdr": "160000000.00", "remainingIdr": "120000000.00", "percentage": 25 },
+      "dailyTarget": "303797.47",
+      "daysRemaining": 395,
+      "savingCapacityPerDay": "200000.00",
+      "latestRate": { "currency": "AUD", "date": "2026-11-30", "rate": "0.000095", "idrPerUnit": "10526.32", "staleDays": 1 },
+      "ratePrediction": { "rate": "0.000094", "idrPerUnit": "10638.30", "changePercent": 1.0638, "horizonDays": 7, "model": "linear_regression", "mape": 0.8, "fallback": false },
+      "recentTransactions": [{ "id": "…", "date": "2026-11-30", "amount": "25000", "type": "EXPENSE", "category": { "name": "Transportasi" }, "description": "GOJEK", "source": "CSV" }],
+      "activeAlerts": [{ "id": "…", "type": "RATE_WEAKENING", "message": "…", "date": "…", "isRead": false, "recommendations": [{ "categoryId": "…", "categoryName": "Hiburan", "cutAmount": "150000" }] }],
+      "warnings": []
+    }
+  }
+}
+```
+
+| Field | Keterangan |
+|---|---|
+| `progress.percentage` | `collectedIdr ÷ targetIdr × 100`, 2 desimal, dibatasi 0–100. Untuk progress bar |
+| `status`, `reasons`, `dailyTarget`, `daysRemaining`, `savingCapacityPerDay` | Sama dengan `saving-calculation` (lihat tabel status di atas) |
+| `latestRate.idrPerUnit` | Kurs dalam bentuk mudah dibaca: rupiah per 1 unit mata uang tujuan. `staleDays` = umur kurs terbaru dalam hari |
+| `ratePrediction` | Kurs yang dipakai untuk kalkulasi (terburuk antara kurs aktual dan prediksi 7 hari). `fallback: true` = ml-service tidak tersedia, prediksi = kurs terakhir |
+| `recentTransactions` | 5 transaksi terbaru milik user (bentuk sama dengan `GET /transactions`) |
+| `activeAlerts` | Maks. 10 alert goal ini yang belum dibaca, terbaru dulu, beserta rekomendasi pemangkasan (FR-10/FR-11) |
+| `warnings` | Kenapa bagian kalkulasi kosong. Dashboard tetap `200`, tapi `status`, `progress`, `dailyTarget`, `latestRate`, `ratePrediction` bernilai `null`: `GOAL_CANCELLED` (goal dibatalkan) atau `RATES_UNAVAILABLE` (belum ada data kurs) |
+
+- `200` · `401` · `404` (goal tidak ada / milik user lain)
+
+Performa: dengan 5.000 transaksi, p50 17 ms dan p95 46 ms di lokal (`npm run bench:dashboard`).
+
+---
+
+## Smart Alert & Rekomendasi Pemangkasan (FR-10, FR-11) 🔒
+
+Alert dibuat **otomatis oleh pipeline harian** (cron 23:59 WIB, atau `POST /internal/cron/fetch-exchange-rate`) setelah target harian dihitung ulang, untuk goal yang statusnya `AT_RISK`/`DEFICIT`. Maksimal **satu alert per goal per jenis per hari**, jadi cron yang dijalankan ulang tidak membanjiri user. Alert juga tampil di `activeAlerts` pada `GET /goals/:id/dashboard`.
+
+| `type` | Kapan | Rekomendasi |
+|---|---|---|
+| `DEFICIT_RISK` | Target harian melebihi kemampuan menabung, tenggat lewat, atau target harian melonjak > 20% | Pemangkasan untuk menutup kekurangan per bulan |
+| `RATE_WEAKENING` | Rupiah diprediksi melemah > 1% dalam 7 hari | Sama seperti di atas |
+| `OVERSPENDING` | Pengeluaran sebuah kategori non-esensial 30 hari terakhir naik > 20% (dan ≥ Rp50.000) dibanding 30 hari sebelumnya | Kembalikan kategori itu ke level sebelumnya |
+
+**Cara hitung rekomendasi** (`backend/src/domain/spendingAnalysis.js`):
+- Kekurangan per bulan = yang terbesar antara (target harian − kemampuan menabung) × 30 dan tambahan kebutuhan akibat kurs melemah yang dibagi rata ke sisa hari × 30.
+- Pengeluaran per kategori 30 hari terakhir. Hanya kategori **NON_ESSENTIAL** yang dipangkas, dari yang terbesar, **maksimal 40% per kategori**, dibulatkan ke Rp1.000. Potongan di bawah Rp10.000 tidak disarankan.
+- Berhenti begitu kekurangan tertutup. Kalau tidak tertutup, pesan alert menyarankan menambah pemasukan atau memundurkan tanggal target.
+- Transaksi tanpa kategori tidak dianalisis, jadi kategorikan transaksi CSV yang `categoryId: null` supaya rekomendasi lebih akurat.
+
+`cutAmount` = saran potongan **per bulan** (IDR).
+
+Objek alert:
+
+```json
+{
+  "id": "…",
+  "goalId": "…",
+  "type": "RATE_WEAKENING",
+  "message": "Rupiah diprediksi melemah 2,17% terhadap JPY dalam 7 hari ke depan. Target tabungan harianmu kini Rp284.077. Coba pangkas Makan di Luar Rp320.000, Hiburan Rp240.000 dan Langganan Digital Rp74.000 per bulan. …",
+  "date": "2026-12-01T16:59:12.000Z",
+  "isRead": false,
+  "recommendations": [{ "id": "…", "categoryId": "…", "categoryName": "Makan di Luar", "categoryType": "NON_ESSENTIAL", "cutAmount": "320000" }]
+}
+```
+
+### `GET /alerts?isRead=false&goalId=&page=&perPage=`
+
+Alert milik user (dari semua goal-nya), terbaru dulu. `isRead` hanya menerima `true`/`false`.
+
+- `200` → `{ "data": { "alerts": [ ... ] }, "meta": { "page": 1, "perPage": 20, "total": 3 } }` · `400 VALIDATION_ERROR`
+
+### `PATCH /alerts/:id/read`
+
+Tandai alert sudah dibaca (hilang dari `activeAlerts` dashboard).
+
+- `200` → `{ "data": { "alert" } }` · `404`
+
+### `GET /alerts/:id/recommendations`
+
+- `200` → `{ "data": { "recommendations": [ ... ] } }` · `404`
