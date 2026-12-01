@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { runExchangeRateFetchJob } from '../services/exchangeRateJob.js';
+import { runDailyPipeline } from '../services/dailyPipeline.js';
 
 // FR-05 (API Design Overview di PRD): "/internal/cron/fetch-exchange-rate" — dipanggil
 // scheduler (node-cron di dalam proses, atau scheduler eksternal), bukan oleh user biasa.
-// Belum ada JWT (FR-01 belum diimplementasi), jadi diproteksi shared secret sementara.
+// Diproteksi shared secret (bukan JWT user). Setelah kurs tersimpan, target harian semua
+// goal aktif dihitung ulang (FR-07), lihat services/dailyPipeline.js.
 export function createCronRouter({ prisma, config }) {
   const router = Router();
 
@@ -15,7 +16,7 @@ export function createCronRouter({ prisma, config }) {
     }
 
     try {
-      const result = await runExchangeRateFetchJob({ prisma, config });
+      const result = await runDailyPipeline({ prisma, config });
       res.json(result);
     } catch (err) {
       next(err);
