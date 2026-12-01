@@ -374,6 +374,49 @@ Menghitung ulang target tabungan harian goal **saat itu juga**, lalu menyimpanny
 | `AT_RISK` | `RATE_WEAKENING` (rupiah diprediksi melemah > 1%) · `DAILY_TARGET_JUMP` (`dailyTarget` > 120% rata-rata 30 kalkulasi sebelumnya) |
 | `ON_TRACK` | Selain itu. `GOAL_ACHIEVED` → goal otomatis berstatus `ACHIEVED` |
 
-Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`). Prediksi di-cache per mata uang per tanggal kurs terbaru.
+Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`), dan ml-service tidak dicoba lagi selama 60 detik supaya request tidak ikut melambat. Prediksi di-cache per mata uang per tanggal kurs terbaru.
 
 - `200` · `401` · `404` · `409 GOAL_CANCELLED` · `503 RATES_UNAVAILABLE` (belum ada data kurs untuk mata uang goal)
+
+---
+
+## Dashboard Sinking Fund (FR-08) 🔒
+
+### `GET /goals/:id/dashboard`
+
+Semua data halaman dashboard dalam **satu request**. Target harian dihitung ulang saat itu juga (sama seperti `saving-calculation`), jadi transaksi yang baru dicatat langsung tercermin.
+
+```json
+{
+  "data": {
+    "dashboard": {
+      "goal": { "id": "…", "destinationCountry": "Australia", "targetCurrency": "AUD", "targetDate": "2027-12-31", "targetAmount": "15000", "status": "ACTIVE", "createdAt": "…", "updatedAt": "…" },
+      "status": "AT_RISK",
+      "reasons": ["RATE_WEAKENING"],
+      "progress": { "collectedIdr": "40000000.00", "targetIdr": "160000000.00", "remainingIdr": "120000000.00", "percentage": 25 },
+      "dailyTarget": "303797.47",
+      "daysRemaining": 395,
+      "savingCapacityPerDay": "200000.00",
+      "latestRate": { "currency": "AUD", "date": "2026-11-30", "rate": "0.000095", "idrPerUnit": "10526.32", "staleDays": 1 },
+      "ratePrediction": { "rate": "0.000094", "idrPerUnit": "10638.30", "changePercent": 1.0638, "horizonDays": 7, "model": "linear_regression", "mape": 0.8, "fallback": false },
+      "recentTransactions": [{ "id": "…", "date": "2026-11-30", "amount": "25000", "type": "EXPENSE", "category": { "name": "Transportasi" }, "description": "GOJEK", "source": "CSV" }],
+      "activeAlerts": [{ "id": "…", "type": "RATE_WEAKENING", "message": "…", "date": "…", "isRead": false, "recommendations": [{ "categoryId": "…", "categoryName": "Hiburan", "cutAmount": "150000" }] }],
+      "warnings": []
+    }
+  }
+}
+```
+
+| Field | Keterangan |
+|---|---|
+| `progress.percentage` | `collectedIdr ÷ targetIdr × 100`, 2 desimal, dibatasi 0–100. Untuk progress bar |
+| `status`, `reasons`, `dailyTarget`, `daysRemaining`, `savingCapacityPerDay` | Sama dengan `saving-calculation` (lihat tabel status di atas) |
+| `latestRate.idrPerUnit` | Kurs dalam bentuk mudah dibaca: rupiah per 1 unit mata uang tujuan. `staleDays` = umur kurs terbaru dalam hari |
+| `ratePrediction` | Kurs yang dipakai untuk kalkulasi (terburuk antara kurs aktual dan prediksi 7 hari). `fallback: true` = ml-service tidak tersedia, prediksi = kurs terakhir |
+| `recentTransactions` | 5 transaksi terbaru milik user (bentuk sama dengan `GET /transactions`) |
+| `activeAlerts` | Maks. 10 alert goal ini yang belum dibaca, terbaru dulu, beserta rekomendasi pemangkasan (FR-10/FR-11) |
+| `warnings` | Kenapa bagian kalkulasi kosong. Dashboard tetap `200`, tapi `status`, `progress`, `dailyTarget`, `latestRate`, `ratePrediction` bernilai `null`: `GOAL_CANCELLED` (goal dibatalkan) atau `RATES_UNAVAILABLE` (belum ada data kurs) |
+
+- `200` · `401` · `404` (goal tidak ada / milik user lain)
+
+Performa: dengan 5.000 transaksi, p50 17 ms dan p95 46 ms di lokal (`npm run bench:dashboard`).

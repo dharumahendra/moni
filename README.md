@@ -94,6 +94,7 @@ Jalankan dari folder `backend/`.
 | `npm run db:studio` | Membuka Prisma Studio (GUI) untuk lihat/edit data |
 | `npm run db:seed` | Isi kategori standar esensial/non-esensial (FR-12). Idempotent; otomatis dijalankan saat container start |
 | `npm run db:backfill-rates` | Isi histori kurs dari Frankfurter ke tabel `exchange_rates` (data training awal model FR-06) |
+| `npm run bench:dashboard` | Ukur waktu respons dashboard dengan 5.000 transaksi (`-- --transactions=50000` untuk mengubah). Data uji dihapus otomatis |
 
 ### Database schema (Prisma)
 
@@ -115,6 +116,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
 | POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
 | GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |
+| GET | `/api/v1/goals/:id/dashboard` | Seluruh data halaman dashboard dalam satu request: progress, target harian, kurs & prediksi, 5 transaksi terbaru, alert aktif (FR-08). Butuh login |
 | GET | `/api/v1/goals/:id/saving-calculation` | Target tabungan harian terkini + status `ON_TRACK`/`AT_RISK`/`DEFICIT` (FR-07). Butuh login |
 | GET | `/api/v1/categories` | Kategori standar esensial/non-esensial (FR-12). Butuh login |
 | GET, POST | `/api/v1/transactions` | List (filter `from`, `to`, `type`, `categoryId`, pagination) & catat transaksi manual (FR-03). Butuh login |
