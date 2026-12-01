@@ -8,7 +8,7 @@ const CSV_LOCKED_FIELDS = ['date', 'amount', 'type'];
 const toDate = (value) => new Date(`${value}T00:00:00Z`);
 
 // Nominal sebagai string (presisi Decimal utuh), tanggal tanpa jam (kolom @db.Date).
-function toTransactionResponse(transaction) {
+export function toTransactionResponse(transaction) {
   const { category } = transaction;
   return {
     id: transaction.id,

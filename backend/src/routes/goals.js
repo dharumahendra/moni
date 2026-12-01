@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { createDashboardService } from '../services/dashboardService.js';
 import { createGoalService } from '../services/goalService.js';
 import { createSavingCalculationService } from '../services/savingCalculationService.js';
 import { createGoalSchema, listGoalsQuerySchema, updateGoalSchema } from '../validators/goals.js';
@@ -10,6 +11,7 @@ export function createGoalRouter({ prisma, config }) {
   const router = Router();
   const goalService = createGoalService({ prisma });
   const savingCalculationService = createSavingCalculationService({ prisma, config });
+  const dashboardService = createDashboardService({ prisma, config, savingCalculation: savingCalculationService });
 
   router.use(requireAuth({ config }));
 
@@ -33,6 +35,12 @@ export function createGoalRouter({ prisma, config }) {
   router.get('/:id/saving-calculation', async (req, res) => {
     const savingCalculation = await savingCalculationService.getForUser(req.user.id, req.params.id);
     res.json({ data: { savingCalculation } });
+  });
+
+  // FR-08: seluruh data halaman dashboard dalam satu request.
+  router.get('/:id/dashboard', async (req, res) => {
+    const dashboard = await dashboardService.getForUser(req.user.id, req.params.id);
+    res.json({ data: { dashboard } });
   });
 
   router.put('/:id', async (req, res) => {
