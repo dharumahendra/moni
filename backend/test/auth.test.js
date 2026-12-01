@@ -181,4 +181,15 @@ describe('DELETE /api/v1/auth/me', () => {
     assert.equal(anonymous.status, 401);
     assert.equal(prisma.users.length, 1);
   });
+
+  test('access token dari akun yang sudah dihapus tidak bisa dipakai lagi di /me', async () => {
+    const prisma = fakeUserPrisma();
+    const { app, auth } = await registeredSession(prisma);
+    await request(app).delete('/api/v1/auth/me').set('Authorization', auth).send({ password: validUser.password });
+
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', auth);
+
+    assert.equal(res.status, 401);
+    assert.equal(res.body.error.code, 'UNAUTHORIZED');
+  });
 });

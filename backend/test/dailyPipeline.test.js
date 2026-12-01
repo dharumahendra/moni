@@ -61,6 +61,18 @@ describe('runDailyPipeline: log ringkasan job', () => {
     assert.deepEqual(entries.at(-1).missingCurrencies, ['EUR']);
   });
 
+  test('kalkulasi ulang gagal total (mis. DB putus) → kurs tetap tersimpan, error tercatat, pipeline tidak crash', async () => {
+    respondWith({ AUD: 0.00008, EUR: 0.00005 });
+    const prisma = { ...fakePrisma(), goal: { findMany: async () => { throw new Error('connection terminated'); } } };
+    const { logger, entries } = captureLogger();
+
+    const result = await runDailyPipeline({ prisma, config, logger });
+
+    assert.equal(result.savedCount, 2);
+    assert.deepEqual(result.recalculation, { error: 'connection terminated' });
+    assert.deepEqual(entries.map((entry) => entry.level), ['error', 'warn']);
+  });
+
   test('penarikan kurs gagal total → log level error lalu error diteruskan (tidak silent)', async () => {
     global.fetch = async () => ({ ok: false, status: 400, json: async () => ({ message: 'bad request' }) });
     const { logger, entries } = captureLogger();
