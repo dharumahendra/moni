@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { createGoalService } from '../services/goalService.js';
+import { createSavingCalculationService } from '../services/savingCalculationService.js';
 import { createGoalSchema, listGoalsQuerySchema, updateGoalSchema } from '../validators/goals.js';
 
 // FR-02: kelola target keberangkatan. Semua endpoint butuh login, dan goal milik user
@@ -8,6 +9,7 @@ import { createGoalSchema, listGoalsQuerySchema, updateGoalSchema } from '../val
 export function createGoalRouter({ prisma, config }) {
   const router = Router();
   const goalService = createGoalService({ prisma });
+  const savingCalculationService = createSavingCalculationService({ prisma, config });
 
   router.use(requireAuth({ config }));
 
@@ -24,6 +26,13 @@ export function createGoalRouter({ prisma, config }) {
   router.get('/:id', async (req, res) => {
     const goal = await goalService.get(req.user.id, req.params.id);
     res.json({ data: { goal } });
+  });
+
+  // FR-07: target tabungan harian terkini. Dihitung ulang setiap request (lalu di-upsert
+  // ke SavingCalculation hari ini), jadi transaksi yang baru dicatat langsung berpengaruh.
+  router.get('/:id/saving-calculation', async (req, res) => {
+    const savingCalculation = await savingCalculationService.getForUser(req.user.id, req.params.id);
+    res.json({ data: { savingCalculation } });
   });
 
   router.put('/:id', async (req, res) => {
