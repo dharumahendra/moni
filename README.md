@@ -124,6 +124,8 @@ npm run db:backfill-rates                                   # default: 2 tahun t
 npm run db:backfill-rates -- --from=2023-01-01 --to=2024-12-31  # rentang custom
 ```
 
+> **Wajib dijalankan ulang setelah migration `widen_exchange_rate_precision`.** Sebelumnya kolom kurs `Decimal(18,6)` memotong kurs berbasis IDR (mis. USD ≈ 0.0000613 → 0.000061), sehingga pergerakan rupiah < ~1% hilang dari data. Backfill ulang meng-update nilai lama dengan presisi penuh.
+
 Aman dijalankan berkali-kali (idempotent, upsert per tanggal) — termasuk kalau rentangnya tumpang tindih dengan data yang sudah ada. IDR hanya tersedia di Frankfurter sejak ~1999-01-04 (lihat `docs/Exchange_Rate_API_Comparison.md`); rentang lebih jauh dari itu akan gagal dengan error dari API.
 
 ## Forecasting Service (ML)
