@@ -146,7 +146,7 @@ Workflow GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push d
 
 ## Deployment (Staging)
 
-Backend + PostgreSQL staging berjalan di Railway. Setiap push ke `dev` yang lolos CI otomatis di-deploy oleh `.github/workflows/deploy-staging.yml`, lalu di-smoke test dari CI.
+Backend, ml-service, dan PostgreSQL staging berjalan di Railway. Railway terhubung langsung ke repo ini: setiap merge ke `main` (setelah CI hijau) otomatis di-build dan di-deploy.
 
-- URL staging: `https://<STAGING_URL>/api/v1` (diisi setelah environment Railway dibuat — lihat variable `STAGING_URL` di GitHub environment `staging`).
+- URL staging: `https://backend-staging-27ff6ecf.up.railway.app/api/v1`
 - Setup awal, environment variables, arsitektur, dan **cara rollback**: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

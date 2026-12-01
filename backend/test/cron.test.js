@@ -67,3 +67,67 @@ describe('POST /api/v1/internal/cron/fetch-exchange-rate', () => {
     assert.equal(res.status, 200);
   });
 });
+
+describe('POST /api/v1/internal/cron/backfill-exchange-rate', () => {
+  test('menolak request tanpa header secret yang benar', async () => {
+    const res = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig('rahasia') }))
+      .post('/api/v1/internal/cron/backfill-exchange-rate')
+      .send({ from: '2026-01-01', to: '2026-01-02' });
+
+    assert.equal(res.status, 401);
+  });
+
+  test('menarik histori pada rentang yang diminta dan menyimpannya', async () => {
+    let requestedUrl;
+    global.fetch = async (url) => {
+      requestedUrl = String(url);
+      return {
+        ok: true,
+        json: async () => ({
+          amount: 1,
+          base: 'IDR',
+          start_date: '2026-01-01',
+          end_date: '2026-01-02',
+          rates: { '2026-01-01': { AUD: 0.00008 }, '2026-01-02': { AUD: 0.000081 } },
+        }),
+      };
+    };
+
+    const res = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig('rahasia') }))
+      .post('/api/v1/internal/cron/backfill-exchange-rate')
+      .set('x-internal-cron-secret', 'rahasia')
+      .send({ from: '2026-01-01', to: '2026-01-02' });
+
+    assert.equal(res.status, 200);
+    assert.match(requestedUrl, /2026-01-01\.\.2026-01-02/);
+    assert.equal(res.body.dayCount, 2);
+    assert.equal(res.body.savedCount, 2);
+  });
+
+  test('tanpa body memakai default 2 tahun terakhir', async () => {
+    let requestedUrl;
+    global.fetch = async (url) => {
+      requestedUrl = String(url);
+      return { ok: true, json: async () => ({ amount: 1, base: 'IDR', rates: {} }) };
+    };
+
+    const res = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig(undefined) })).post(
+      '/api/v1/internal/cron/backfill-exchange-rate',
+    );
+
+    assert.equal(res.status, 200);
+    const today = new Date().toISOString().slice(0, 10);
+    assert.equal(res.body.endDate, today);
+    assert.equal(Number(today.slice(0, 4)) - Number(res.body.startDate.slice(0, 4)), 2);
+    assert.ok(requestedUrl.includes(`..${today}`));
+  });
+
+  test('rentang terbalik ditolak 400', async () => {
+    const res = await request(createApp({ db: healthyDb, prisma: fakePrisma(), config: baseConfig(undefined) }))
+      .post('/api/v1/internal/cron/backfill-exchange-rate')
+      .send({ from: '2026-02-01', to: '2026-01-01' });
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+  });
+});
