@@ -1,4 +1,6 @@
 import {
+  addDays,
+  daysBetween,
   formatCurrency,
   formatDate,
   formatIDR,
@@ -60,5 +62,18 @@ describe("todayWIB", () => {
   it("memakai zona waktu Asia/Jakarta", () => {
     expect(todayWIB(new Date("2026-12-01T16:59:00.000Z"))).toBe("2026-12-01");
     expect(todayWIB(new Date("2026-12-01T17:00:00.000Z"))).toBe("2026-12-02");
+  });
+});
+
+describe("daysBetween & addDays", () => {
+  it("menghitung hari kalender", () => {
+    expect(daysBetween("2026-12-01", "2027-07-01")).toBe(212);
+    expect(daysBetween("2026-12-01", "2026-12-01")).toBe(0);
+    expect(daysBetween("2026-12-02", "2026-12-01")).toBe(-1);
+  });
+
+  it("menambah hari melewati bulan/tahun", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
   });
 });
