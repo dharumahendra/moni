@@ -49,7 +49,23 @@ describe('runExchangeRateFetchJob', () => {
     );
     assert.equal(upsertCalls[0].create.rate, 0.00008);
     assert.equal(upsertCalls[0].create.source, 'frankfurter');
-    assert.deepEqual(result, { date: '2026-09-24', baseCurrency: 'IDR', source: 'frankfurter', savedCount: 2 });
+    assert.deepEqual(result, { date: '2026-09-24', baseCurrency: 'IDR', source: 'frankfurter', savedCount: 2, missingCurrencies: [] });
+  });
+
+  test('melaporkan mata uang dipantau yang tidak dikembalikan API', async () => {
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ amount: 1, base: 'IDR', date: '2026-09-24', rates: { AUD: 0.00008 } }),
+    });
+    const fakePrisma = {
+      exchangeRate: { upsert: async (args) => args.create },
+      $transaction: (promises) => Promise.all(promises),
+    };
+
+    const result = await runExchangeRateFetchJob({ prisma: fakePrisma, config: fakeConfig() });
+
+    assert.equal(result.savedCount, 1);
+    assert.deepEqual(result.missingCurrencies, ['EUR']);
   });
 
   test('meneruskan error kalau Frankfurter gagal terus (retry habis)', async () => {

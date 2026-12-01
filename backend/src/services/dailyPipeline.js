@@ -1,19 +1,43 @@
+import { logger as defaultLogger } from '../lib/logger.js';
 import { runExchangeRateFetchJob } from './exchangeRateJob.js';
 import { createSavingCalculationService } from './savingCalculationService.js';
 
 // Pipeline harian: tarik kurs (FR-05) → hitung ulang target semua goal aktif (FR-07).
 // Kegagalan kalkulasi tidak menggagalkan penarikan kurs: kurs tetap tersimpan, dan error
 // dicatat di `recalculation.error` + log supaya bisa dijalankan ulang.
-export async function runDailyPipeline({ prisma, config, logger = console }) {
-  const fetchResult = await runExchangeRateFetchJob({ prisma, config });
+// Setiap run menulis satu log ringkasan (`job: daily-pipeline`) berisi hasil dan durasinya;
+// gagal total dicatat level `error` supaya kurs basi tidak terjadi diam-diam.
+export async function runDailyPipeline({ prisma, config, logger = defaultLogger }) {
+  const log = logger.child ? logger.child({ job: 'daily-pipeline' }) : logger;
+  const startedAt = Date.now();
+
+  let fetchResult;
+  try {
+    fetchResult = await runExchangeRateFetchJob({ prisma, config });
+  } catch (err) {
+    log.error({ err, durationMs: Date.now() - startedAt }, 'Penarikan kurs gagal total, kurs tidak ter-update');
+    throw err;
+  }
 
   let recalculation;
   try {
-    recalculation = await createSavingCalculationService({ prisma, config, logger }).recalculateAllActive();
+    recalculation = await createSavingCalculationService({ prisma, config, logger: log }).recalculateAllActive();
   } catch (err) {
-    logger.error('[cron] Gagal menghitung ulang target harian', err);
+    log.error({ err }, 'Gagal menghitung ulang target harian');
     recalculation = { error: err.message };
   }
 
-  return { ...fetchResult, recalculation };
+  const result = { ...fetchResult, recalculation };
+  const degraded = fetchResult.missingCurrencies.length > 0 || Boolean(recalculation.error) || recalculation.failed > 0;
+  log[degraded ? 'warn' : 'info'](
+    {
+      rateDate: fetchResult.date,
+      savedCount: fetchResult.savedCount,
+      missingCurrencies: fetchResult.missingCurrencies,
+      recalculation,
+      durationMs: Date.now() - startedAt,
+    },
+    degraded ? 'Pipeline harian selesai dengan sebagian gagal' : 'Pipeline harian selesai',
+  );
+  return result;
 }

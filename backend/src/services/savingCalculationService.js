@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { averageSavingCapacity, calculateSavingPlan, daysBetween } from '../domain/sinkingFund.js';
 import { HttpError } from '../lib/errors.js';
+import { logger as defaultLogger } from '../lib/logger.js';
 import { findOwnedOrThrow } from '../lib/ownership.js';
 import { todayInJakarta } from '../validators/common.js';
 import { createRateOutlookService } from './rateOutlookService.js';
@@ -16,7 +17,7 @@ const ZERO = new Prisma.Decimal(0);
 
 // FR-07: ambil data (goal, transaksi, kurs, prediksi), hitung lewat domain/sinkingFund.js,
 // lalu simpan satu baris SavingCalculation per goal per hari (upsert → idempotent).
-export function createSavingCalculationService({ prisma, config, rateOutlook, logger = console }) {
+export function createSavingCalculationService({ prisma, config, rateOutlook, logger = defaultLogger }) {
   const outlookService = rateOutlook ?? createRateOutlookService({ prisma, config, logger });
 
   // Catatan: tabungan dihitung per user, bukan per goal (Σ income − Σ expense semua transaksi),
@@ -122,7 +123,7 @@ export function createSavingCalculationService({ prisma, config, rateOutlook, lo
           if (result.goalAchieved) summary.achieved += 1;
         } catch (err) {
           summary.failed += 1;
-          logger.error(`[saving-calculation] Goal ${goal.id} gagal dihitung: ${err.message}`);
+          logger.error({ goalId: goal.id, err }, 'Goal gagal dihitung ulang');
         }
       }
 
