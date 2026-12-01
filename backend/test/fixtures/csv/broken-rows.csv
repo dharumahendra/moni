@@ -1,0 +1,9 @@
+Date,Description,Amount
+2026-02-01,Salary,"1,500,000.50"
+31/02/2026,Tanggal tidak ada,-10000
+2026-02-03,Nominal rusak,abc
+2026-02-04,Nominal nol,0
+2026-02-05,PLN TOKEN LISTRIK,-200000
+bukan-tanggal,Tanggal rusak,-5000
+2026-02-06,Kopi Kenangan,"(28,000)"
+2099-01-01,Masa depan,-1000

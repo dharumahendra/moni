@@ -197,6 +197,72 @@ Hard delete.
 
 ---
 
+## Upload Mutasi Rekening CSV (FR-04) 🔒
+
+### `POST /transactions/upload-csv`
+
+`multipart/form-data` dengan **satu file di field `file`** (`.csv`, maks. 2 MB). File mentah tidak disimpan, hanya baris transaksi hasil parsing (`source: "CSV"`). Hasilnya langsung muncul di `GET /transactions` dan ikut dihitung di `GET /goals/:id/saving-calculation`.
+
+```js
+const form = new FormData();
+form.append('file', fileInput.files[0]);
+await fetch(`${API_URL}/transactions/upload-csv`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+// Jangan set Content-Type manual: browser yang menambahkan boundary multipart.
+```
+
+**Format yang dikenali:**
+
+| Hal | Dukungan |
+|---|---|
+| Pemisah kolom | `,` `;` tab `\|` (dideteksi otomatis), boleh ada BOM |
+| Header (tidak peka huruf besar/kecil, spasi, tanda baca, akhiran `Rp`/`IDR`) | Tanggal: `Tanggal`, `Tgl`, `Date`, `Tanggal Transaksi`, … · Deskripsi: `Keterangan`, `Deskripsi`, `Uraian`, `Description`, … · Nominal: kolom **`Debit` + `Kredit`** terpisah, **atau** satu kolom `Jumlah`/`Nominal`/`Amount` (+ opsional kolom jenis `DB/CR`, `Tipe`) |
+| Tanggal | `YYYY-MM-DD`, `DD/MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY`. Tidak boleh di masa depan (WIB) |
+| Nominal | `1.500.000`, `1,500,000`, `1.500.000,50`, `1,500,000.50`, `Rp 25.000`, maks. 2 desimal |
+| Jenis transaksi | Kolom debit → `EXPENSE`, kredit → `INCOME`. Untuk satu kolom nominal: kolom jenis (`CR`/`DB`, `kredit`/`debit`), akhiran `CR`/`DB` pada nominal, atau tanda (`-25000` / `(25.000)` = pengeluaran) |
+
+**Auto-kategorisasi:** pengeluaran dikategorikan otomatis dari kata kunci di deskripsi (mis. `GOJEK` → Transportasi, `NETFLIX` → Langganan Digital, `INDOMARET` → Makanan Pokok). Yang tidak cocok dibiarkan `categoryId: null` untuk dikategorikan manual lewat `PUT /transactions/:id`. Pemasukan tidak dikategorikan.
+
+**Baris rusak tidak menggagalkan file:** dilewati dan dilaporkan di `errors` (nomor baris di file, header = baris 1, maks. 100 entri).
+
+**Duplikat:** transaksi yang sama persis (tanggal, nominal, jenis, deskripsi) dengan hasil upload sebelumnya dilewati, jadi mengunggah ulang file atau mutasi yang rentangnya tumpang tindih tidak menggandakan saldo. Transaksi kembar di dalam satu file tetap tersimpan semua.
+
+```json
+{
+  "data": {
+    "uploadId": "9f8e...",
+    "fileName": "mutasi-februari.csv",
+    "status": "COMPLETED",
+    "inserted": 42,
+    "categorized": 30,
+    "uncategorized": 12,
+    "skipped": 2,
+    "errors": [
+      { "row": 7, "reason": "Tanggal \"31/02/2026\" tidak dikenali (pakai YYYY-MM-DD atau DD/MM/YYYY)" },
+      { "row": 15, "reason": "Duplikat: transaksi yang sama sudah tersimpan dari upload sebelumnya" }
+    ]
+  }
+}
+```
+
+- `201` · `401`
+- `400 FILE_REQUIRED` (tidak ada file di field `file`) · `400 INVALID_FILE_TYPE` (bukan `.csv`) · `400 INVALID_UPLOAD` (lebih dari satu file)
+- `400 EMPTY_CSV` (file kosong / hanya header) · `400 INVALID_CSV_HEADER` (tidak ada kolom tanggal atau nominal; `details.headers` berisi header yang ditemukan)
+- `413 FILE_TOO_LARGE` · `422 CSV_NO_NEW_TRANSACTIONS` (semua baris rusak/duplikat; `details.errors` berisi alasannya) · `429 TOO_MANY_REQUESTS` (maks. 20 upload per user per 15 menit)
+
+### `GET /csv-uploads?page=&perPage=`
+
+Riwayat upload milik user, terbaru dulu.
+
+- `200` → `{ "data": { "uploads": [{ "id", "fileName", "status", "uploadedAt", "transactionCount" }] }, "meta": { "page", "perPage", "total" } }`
+
+### `DELETE /csv-uploads/:id`
+
+Menghapus upload **beserta seluruh transaksi CSV-nya**. Transaksi manual tidak tersentuh.
+
+- `204` · `404`
+
+---
+
 ## Kurs (FR-05)
 
 | Method | Path | Keterangan |

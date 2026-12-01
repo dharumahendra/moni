@@ -11,6 +11,7 @@ import { createCategoryRouter } from './routes/categories.js';
 import { createTransactionRouter } from './routes/transactions.js';
 import { createExchangeRateRouter } from './routes/exchangeRates.js';
 import { createCronRouter } from './routes/cron.js';
+import { createCsvUploadRouter } from './routes/csvUploads.js';
 
 // App dibuat lewat fungsi (tanpa listen) supaya test bisa memakai database/prisma palsu.
 // `config` boleh sebagian: bagian yang tidak diisi test memakai nilai dari config.js.
@@ -31,6 +32,7 @@ export function createApp({ db, prisma, config, corsOrigin = '*' }) {
   app.use('/api/v1/goals', createGoalRouter({ prisma, config: appConfig }));
   app.use('/api/v1/categories', createCategoryRouter({ prisma, config: appConfig }));
   app.use('/api/v1/transactions', createTransactionRouter({ prisma, config: appConfig }));
+  app.use('/api/v1/csv-uploads', createCsvUploadRouter({ prisma, config: appConfig }));
   app.use('/api/v1/exchange-rates', createExchangeRateRouter({ prisma, config: appConfig }));
   app.use('/api/v1/internal/cron', createCronRouter({ prisma, config: appConfig }));
 
