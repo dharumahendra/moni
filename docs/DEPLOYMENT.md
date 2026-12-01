@@ -29,7 +29,7 @@ GitHub (push ke dev)
             └─ smoke test dari CI: /health menunjukkan commit baru · /health/ready 200 ·
                GET /goals dan GET /exchange-rates/forecast tanpa token = 401
 
-Railway project "moni" — environment "staging"
+Railway project "moni" — environment "staging" (https://backend-staging-27ff6ecf.up.railway.app)
   ├─ service "backend"     (public domain *.up.railway.app)
   ├─ service "ml-service"  (hanya network privat, dipanggil backend lewat FORECAST_SERVICE_URL)
   └─ service "Postgres"    (hanya network privat, DATABASE_URL di-referensikan ke backend)
@@ -61,8 +61,15 @@ Kalau deployment baru gagal health check (mis. migrasi error), Railway tetap men
    | `FORECAST_SERVICE_URL` | `http://${{ml-service.RAILWAY_PRIVATE_DOMAIN}}:8000` (network privat, lihat langkah 7) |
 5. Service `backend` → **Settings → Networking → Generate Domain** dengan target port `3000`. Catat URL-nya (mis. `https://moni-backend-staging.up.railway.app`).
 6. **Project Settings → Tokens → Create token** untuk environment `staging`. Ini *project token* yang hanya bisa mengakses environment tersebut.
-7. **+ New → Empty Service**, beri nama **`ml-service`** (forecasting FR-06). Sama seperti backend, jangan hubungkan ke repo — deploy lewat GitHub Actions. **Jangan** generate public domain: service ini hanya dipanggil backend lewat network privat. Port container-nya `8000` (lihat `ml-service/Dockerfile`), tidak perlu variable tambahan.
-   Setelah deploy pertama, pastikan dari log backend bahwa `GET /exchange-rates/forecast` tidak membalas `503 FORECAST_SERVICE_UNAVAILABLE`. Kalau iya, cek apakah network privat environment ini masih IPv6-only — uvicorn di image production bind ke `0.0.0.0` (IPv4).
+7. **+ New → Empty Service**, beri nama **`ml-service`** (forecasting FR-06). Sama seperti backend, jangan hubungkan ke repo — deploy lewat GitHub Actions. **Jangan** generate public domain: service ini hanya dipanggil backend lewat network privat. Isi variable `PORT` = `8000` (port uvicorn di `ml-service/Dockerfile`, dipakai healthcheck Railway dari `ml-service/railway.json`).
+   Private domain (`ml-service.railway.internal`) baru muncul setelah deploy pertama ml-service, jadi deploy ml-service **sebelum** backend. Sudah diverifikasi: network privat Railway menerima uvicorn yang bind ke `0.0.0.0`.
+8. **Isi histori kurs** (sekali, setelah migrasi jalan). Tanpa histori, `GET /exchange-rates/forecast` membalas `422` dari ml-service. Postgres staging tidak punya akses publik, jadi jalankan backfill dari dalam container backend lewat `railway ssh` (butuh SSH key terdaftar: `railway ssh keys github`):
+
+   ```bash
+   railway ssh --service backend --environment staging -- node -e "import('./src/config.js').then(async({config})=>{const{prisma}=await import('./src/prisma.js');const{runExchangeRateBackfillJob}=await import('./src/services/exchangeRateJob.js');const t=new Date(),f=new Date(t);f.setUTCFullYear(t.getUTCFullYear()-2);const d=x=>x.toISOString().slice(0,10);console.log(await runExchangeRateBackfillJob({prisma,config,startDate:d(f),endDate:d(t)}));await prisma.\$disconnect()})"
+   ```
+
+   Setelah itu, cron harian mengisi kurs baru secara otomatis.
 
 ### 3.2 GitHub
 
