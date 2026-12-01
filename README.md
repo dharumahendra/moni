@@ -83,6 +83,7 @@ Jalankan dari folder `backend/`.
 | `npm run db:migrate` | Membuat & menerapkan migration baru dari `prisma/schema.prisma` (development) |
 | `npm run db:deploy` | Menerapkan migration yang sudah ada tanpa membuat yang baru (dipakai saat deploy) |
 | `npm run db:studio` | Membuka Prisma Studio (GUI) untuk lihat/edit data |
+| `npm run db:seed` | Isi kategori standar esensial/non-esensial (FR-12). Idempotent; otomatis dijalankan saat container start |
 | `npm run db:backfill-rates` | Isi histori kurs dari Frankfurter ke tabel `exchange_rates` (data training awal model FR-06) |
 
 ### Database schema (Prisma)
