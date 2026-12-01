@@ -341,7 +341,7 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [ ] **M5.2** `requireAuth` + ownership helper + CI menjalankan integration test dengan PostgreSQL service
 - [ ] **M6.1** CRUD goals dengan proteksi kepemilikan
 - [ ] **M6.2** Staging hidup, CD dari `dev` jalan, secrets aman
-- [ ] **M7.1** Kategori ter-seed + CRUD transaksi manual
+- [x] **M7.1** Kategori ter-seed + CRUD transaksi manual
 - [ ] **M7.2** Upload CSV → transaksi muncul di `GET /transactions`
 - [ ] **M8.1** Dokumen perbandingan API + kurs tersimpan di DB + histori ter-backfill
 - [ ] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi
