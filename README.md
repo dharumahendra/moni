@@ -119,6 +119,9 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | GET | `/api/v1/categories` | Kategori standar esensial/non-esensial (FR-12). Butuh login |
 | GET, POST | `/api/v1/transactions` | List (filter `from`, `to`, `type`, `categoryId`, pagination) & catat transaksi manual (FR-03). Butuh login |
 | GET, PUT, DELETE | `/api/v1/transactions/:id` | Detail, ubah, hapus transaksi. Butuh login |
+| POST | `/api/v1/transactions/upload-csv` | Upload mutasi rekening CSV (FR-04): parsing, auto-kategori, lewati baris rusak & duplikat. Butuh login |
+| GET | `/api/v1/csv-uploads` | Riwayat upload CSV. Butuh login |
+| DELETE | `/api/v1/csv-uploads/:id` | Hapus upload beserta transaksi CSV-nya (transaksi manual aman). Butuh login |
 | GET | `/api/v1/exchange-rates/latest` | Kurs terbaru per pasangan mata uang yang sudah ditarik cron job |
 | GET | `/api/v1/exchange-rates/forecast` | Prediksi tren kurs (FR-06) — proxy ke `ml-service`. Butuh login (JWT). Query: `target` (wajib, mis. `AUD`), `horizon`, `model` (`linear_regression`/`moving_average`), `window` |
 | POST | `/api/v1/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs dari Frankfurter (dipakai scheduler, bukan user — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset) |

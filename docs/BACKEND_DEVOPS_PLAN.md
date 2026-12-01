@@ -337,15 +337,15 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 
 ## 5. Checklist Cepat (centang tiap akhir minggu)
 
-- [ ] **M5.1** Register & login jalan, password ter-hash, JWT terbit
-- [ ] **M5.2** `requireAuth` + ownership helper + CI menjalankan integration test dengan PostgreSQL service
-- [ ] **M6.1** CRUD goals dengan proteksi kepemilikan
-- [ ] **M6.2** Staging hidup, CD dari `dev` jalan, secrets aman
+- [x] **M5.1** Register & login jalan, password ter-hash, JWT terbit
+- [x] **M5.2** `requireAuth` + ownership helper + CI menjalankan integration test dengan PostgreSQL service
+- [x] **M6.1** CRUD goals dengan proteksi kepemilikan
+- [x] **M6.2** Staging hidup, CD dari `dev` jalan, secrets aman — *realisasi: Railway auto-deploy dari `main` lewat integrasi GitHub (tanpa token), lihat `docs/DEPLOYMENT.md`*
 - [x] **M7.1** Kategori ter-seed + CRUD transaksi manual
-- [ ] **M7.2** Upload CSV → transaksi muncul di `GET /transactions`
-- [ ] **M8.1** Dokumen perbandingan API + kurs tersimpan di DB + histori ter-backfill
-- [ ] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi
-- [ ] **M9.1** AI service ter-container, ter-deploy, dipanggil backend, ada fallback
+- [x] **M7.2** Upload CSV → transaksi muncul di `GET /transactions`
+- [x] **M8.1** Dokumen perbandingan API + kurs tersimpan di DB + histori ter-backfill
+- [ ] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi — *cron sudah jalan; logging terstruktur & deteksi kurs basi belum*
+- [x] **M9.1** AI service ter-container, ter-deploy, dipanggil backend, ada fallback
 - [x] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
 - [ ] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms
 - [ ] **M10.2** Burn-down chart 3 garis, format disetujui FE
