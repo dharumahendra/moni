@@ -142,14 +142,7 @@ describe('Alur goal → transaksi → kurs → saving calculation (FR-07) dengan
     global.fetch = async () => {
       throw new TypeError('fetch failed');
     };
-    const originalWarn = console.warn;
-    console.warn = () => {};
-    let res;
-    try {
-      res = await request(app).get(path).set('Authorization', auth);
-    } finally {
-      console.warn = originalWarn;
-    }
+    const res = await request(app).get(path).set('Authorization', auth);
 
     assert.equal(res.status, 200);
     const calc = res.body.data.savingCalculation;

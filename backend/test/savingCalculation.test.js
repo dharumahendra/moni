@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { Prisma } from '@prisma/client';
-import { createRateOutlookService } from '../src/services/rateOutlookService.js';
+import { createRateOutlookService, FORECAST_FAILURE_COOLDOWN_MS } from '../src/services/rateOutlookService.js';
 import { createSavingCalculationService } from '../src/services/savingCalculationService.js';
 
 const { Decimal } = Prisma;
@@ -44,23 +44,36 @@ describe('rateOutlookService', () => {
     assert.equal(first.mape, 0.4);
   });
 
-  test('ml-service gagal → fallback ke kurs terakhir dan tidak di-cache', async () => {
+  test('ml-service gagal → fallback ke kurs terakhir, tidak dipanggil ulang selama cooldown, dicoba lagi sesudahnya', async () => {
     let calls = 0;
+    let healthy = false;
+    let clock = 1_000_000;
     const service = createRateOutlookService({
       prisma: fakeRatePrisma({ SGD: [rateRow('2027-01-02', '0.00008')] }),
       config,
       logger: silentLogger,
+      now: () => clock,
       requestForecast: async () => {
         calls += 1;
-        throw new Error('ECONNREFUSED');
+        if (!healthy) throw new Error('ECONNREFUSED');
+        return { model: 'linear_regression', predictions: [{ predicted_rate: 0.0000795 }], evaluation: { mape: 0.4 } };
       },
     });
 
     const outlook = await service.get('SGD');
-    await service.get('SGD');
+    clock += FORECAST_FAILURE_COOLDOWN_MS - 1;
+    const duringCooldown = await service.get('SGD');
 
     assert.equal(outlook.fallback, true);
     assert.deepEqual(outlook.predictedRates, []);
+    assert.equal(duringCooldown.fallback, true);
+    assert.equal(calls, 1);
+
+    // Lewat cooldown dan ml-service sudah pulih → prediksi asli dipakai lagi.
+    healthy = true;
+    clock += 1;
+    const recovered = await service.get('SGD');
+    assert.equal(recovered.fallback, false);
     assert.equal(calls, 2);
   });
 });
