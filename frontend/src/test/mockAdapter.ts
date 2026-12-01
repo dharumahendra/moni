@@ -62,3 +62,32 @@ export const ratesBody = () => ({
     { id: "r2", baseCurrency: "IDR", targetCurrency: "JPY", rate: "0.01", date: "2026-11-30T00:00:00.000Z", source: "frankfurter" },
   ],
 });
+
+/** Kategori contoh (subset kategori standar). */
+export const categoriesFixture = () => [
+  { id: "c-makan", name: "Makanan Pokok", type: "ESSENTIAL" },
+  { id: "c-trans", name: "Transportasi", type: "ESSENTIAL" },
+  { id: "c-kopi", name: "Kopi/Snack", type: "NON_ESSENTIAL" },
+  { id: "c-hibur", name: "Hiburan", type: "NON_ESSENTIAL" },
+];
+
+/** Contoh transaksi; field bisa ditimpa. */
+export const transactionFixture = (overrides: Record<string, unknown> = {}) => ({
+  id: "t1",
+  date: "2026-12-01",
+  amount: "35000",
+  type: "EXPENSE",
+  categoryId: "c-kopi",
+  category: { id: "c-kopi", name: "Kopi/Snack", type: "NON_ESSENTIAL" },
+  description: "Kopi susu",
+  source: "MANUAL",
+  csvUploadId: null,
+  createdAt: "2026-12-01T08:00:00.000Z",
+  ...overrides,
+});
+
+/** Body GET /transactions dengan meta. */
+export const transactionPage = (transactions: unknown[], meta: Partial<{ page: number; perPage: number; total: number }> = {}) => ({
+  data: { transactions },
+  meta: { page: 1, perPage: 20, total: transactions.length, ...meta },
+});

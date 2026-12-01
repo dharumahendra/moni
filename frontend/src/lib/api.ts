@@ -10,7 +10,7 @@
  */
 
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
-import type { ApiEnvelope, ApiErrorBody, FieldErrorDetail, Session } from "@/types/api";
+import type { ApiEnvelope, ApiErrorBody, FieldErrorDetail, PageMeta, Session } from "@/types/api";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api/v1";
 
@@ -145,4 +145,10 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
   const res = await api.request<ApiEnvelope<T>>(config);
   // 204 No Content (mis. DELETE) tidak punya body.
   return res.data?.data;
+}
+
+/** Untuk endpoint list: kembalikan `data` beserta `meta` paginasi. */
+export async function requestPage<T>(config: AxiosRequestConfig): Promise<{ data: T; meta: PageMeta }> {
+  const res = await api.request<ApiEnvelope<T> & { meta: PageMeta }>(config);
+  return { data: res.data.data, meta: res.data.meta };
 }

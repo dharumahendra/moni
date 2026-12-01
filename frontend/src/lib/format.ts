@@ -91,3 +91,35 @@ export function daysBetween(from: string, to: string): number {
 export function addDays(date: string, days: number): string {
   return new Date(parseDateOnly(date).getTime() + days * DAY_MS).toISOString().slice(0, 10);
 }
+
+/** Bulan "YYYY-MM" → rentang tanggal inklusif { from, to }. */
+export function monthRange(month: string): { from: string; to: string } {
+  const [year, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+}
+
+/** Geser bulan "YYYY-MM" sebanyak n (boleh negatif). */
+export function shiftMonth(month: string, n: number): string {
+  const [year, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(year, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** "2026-12" → "Desember 2026". */
+export function formatMonth(month: string): string {
+  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    parseDateOnly(`${month}-01`),
+  );
+}
+
+/** Label grup tanggal: "Hari ini", "Kemarin", atau "Senin, 30 Nov" (+ tahun kalau beda tahun). */
+export function formatDayLabel(date: string, today: string = todayWIB()): string {
+  const diff = daysBetween(date, today);
+  if (diff === 0) return "Hari ini";
+  if (diff === 1) return "Kemarin";
+  return formatDate(date, {
+    weekday: "long",
+    year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+  });
+}
