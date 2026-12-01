@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { HttpError } from '../lib/errors.js';
 import { findOwnedOrThrow } from '../lib/ownership.js';
+import { toAlertResponse } from './alertService.js';
 import { toGoalResponse } from './goalService.js';
 import { createSavingCalculationService } from './savingCalculationService.js';
 import { toTransactionResponse } from './transactionService.js';
@@ -44,7 +45,7 @@ export function createDashboardService({ prisma, config, savingCalculation }) {
         }),
         prisma.alert.findMany({
           where: { goalId: goal.id, isRead: false },
-          include: { budgetRecommendations: { include: { category: true } } },
+          include: { budgetRecommendations: { include: { category: true }, orderBy: { cutAmount: 'desc' } } },
           orderBy: { date: 'desc' },
           take: ACTIVE_ALERTS,
         }),
@@ -107,17 +108,3 @@ function toCalculationSection(calc) {
   };
 }
 
-function toAlertResponse(alert) {
-  return {
-    id: alert.id,
-    type: alert.type,
-    message: alert.message,
-    date: alert.date,
-    isRead: alert.isRead,
-    recommendations: (alert.budgetRecommendations ?? []).map((rec) => ({
-      categoryId: rec.categoryId,
-      categoryName: rec.category?.name ?? null,
-      cutAmount: rec.cutAmount.toString(),
-    })),
-  };
-}

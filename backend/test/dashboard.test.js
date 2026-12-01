@@ -91,7 +91,7 @@ describe('dashboardService.getForUser (FR-08)', () => {
           message: 'Rupiah melemah',
           date: new Date('2026-11-30T00:00:00Z'),
           isRead: false,
-          budgetRecommendations: [{ categoryId: 'cat-2', category: { name: 'Hiburan' }, cutAmount: D('150000') }],
+          budgetRecommendations: [{ id: 'rec-1', categoryId: 'cat-2', category: { name: 'Hiburan', type: 'NON_ESSENTIAL' }, cutAmount: D('150000') }],
         },
       ],
     });
@@ -108,7 +108,9 @@ describe('dashboardService.getForUser (FR-08)', () => {
     assert.equal(dashboard.ratePrediction.idrPerUnit, '10638.30');
     assert.equal(dashboard.ratePrediction.fallback, false);
     assert.equal(dashboard.recentTransactions[0].category.name, 'Transportasi');
-    assert.deepEqual(dashboard.activeAlerts[0].recommendations, [{ categoryId: 'cat-2', categoryName: 'Hiburan', cutAmount: '150000' }]);
+    assert.deepEqual(dashboard.activeAlerts[0].recommendations, [
+      { id: 'rec-1', categoryId: 'cat-2', categoryName: 'Hiburan', categoryType: 'NON_ESSENTIAL', cutAmount: '150000' },
+    ]);
     assert.deepEqual(dashboard.warnings, []);
 
     // Hanya transaksi milik user, 5 terbaru; hanya alert goal ini yang belum dibaca.

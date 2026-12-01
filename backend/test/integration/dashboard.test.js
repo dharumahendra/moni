@@ -114,7 +114,10 @@ describe('GET /goals/:id/dashboard (FR-08) dengan PostgreSQL', { skip: !hasDatab
     assert.equal(dashboard.ratePrediction.fallback, true);
     assert.deepEqual(dashboard.recentTransactions.map((t) => t.description), ['trx-1', 'trx-2', 'trx-3', 'trx-4', 'trx-5']);
     assert.deepEqual(dashboard.activeAlerts.map((a) => a.type), ['RATE_WEAKENING']);
-    assert.deepEqual(dashboard.activeAlerts[0].recommendations, [{ categoryId: category.id, categoryName: 'Hiburan', cutAmount: '150000' }]);
+    assert.deepEqual(
+      dashboard.activeAlerts[0].recommendations.map((rec) => [rec.categoryId, rec.categoryName, rec.categoryType, rec.cutAmount]),
+      [[category.id, 'Hiburan', 'NON_ESSENTIAL', '150000']],
+    );
     assert.deepEqual(dashboard.warnings, []);
     assert.ok(elapsedMs < 2000, `dashboard terlalu lambat: ${elapsedMs.toFixed(0)} ms`);
 

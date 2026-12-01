@@ -43,7 +43,14 @@ describe('POST /api/v1/internal/cron/fetch-exchange-rate', () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.savedCount, 1);
-    assert.deepEqual(res.body.recalculation, { processed: 0, failed: 0, byStatus: { ON_TRACK: 0, AT_RISK: 0, DEFICIT: 0 }, achieved: 0 });
+    assert.deepEqual(res.body.recalculation, {
+      processed: 0,
+      failed: 0,
+      byStatus: { ON_TRACK: 0, AT_RISK: 0, DEFICIT: 0 },
+      achieved: 0,
+      alertsCreated: 0,
+      alertFailures: 0,
+    });
   });
 
   test('menolak request tanpa header secret yang benar', async () => {
