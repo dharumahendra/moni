@@ -26,6 +26,7 @@ push/merge ke main
        ├─ service "ml-service" — root /ml-service, build ml-service/Dockerfile (stage production)
        │     └─ hanya di-build kalau ada perubahan di /ml-service
        └─ service "backend"    — root /backend, build backend/Dockerfile (stage production)
+             └─ hanya di-build kalau ada perubahan di /backend (frontend/ & docs/ tidak memicu build)
              └─ container start: prisma migrate deploy → node src/server.js
              └─ traffic dialihkan hanya jika /api/v1/health/ready = 200 (backend/railway.json)
 
