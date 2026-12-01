@@ -236,3 +236,65 @@ Prediksi tren kurs `IDR → target` untuk beberapa hari ke depan. Backend mengam
 - `200` · `400 VALIDATION_ERROR` (query tidak valid) · `400 UNKNOWN_CURRENCY` (mata uang tidak dipantau) · `401`
 - `422 FORECAST_SERVICE_ERROR` — ml-service menolak data (mis. histori lebih pendek dari `window`)
 - `503 FORECAST_SERVICE_UNAVAILABLE` — ml-service tidak bisa dihubungi; endpoint lain tetap jalan normal
+
+---
+
+## Target Tabungan Harian (FR-07) 🔒
+
+### `GET /goals/:id/saving-calculation`
+
+Menghitung ulang target tabungan harian goal **saat itu juga**, lalu menyimpannya ke tabel `saving_calculations` (satu baris per goal per hari, di-upsert). Kalkulasi yang sama juga dijalankan otomatis untuk semua goal `ACTIVE` setiap selesai cron penarikan kurs (`POST /internal/cron/fetch-exchange-rate` → field `recalculation` di response-nya).
+
+```json
+{
+  "data": {
+    "savingCalculation": {
+      "id": "…",
+      "goalId": "…",
+      "date": "2026-12-01",
+      "status": "AT_RISK",
+      "reasons": ["RATE_WEAKENING"],
+      "goalAchieved": false,
+      "currency": "SGD",
+      "dailyTarget": "1065822.79",
+      "daysRemaining": 100,
+      "requiredAmountIdr": "126582278.49",
+      "collectedIdr": "20000000.00",
+      "remainingIdr": "106582278.49",
+      "savingCapacityPerDay": "6666666.66",
+      "rate": {
+        "latest": "0.00008",
+        "latestDate": "2026-12-01",
+        "predicted": "0.000079",
+        "changePercent": 1.2658,
+        "latestIdrPerUnit": "12500.00",
+        "predictedIdrPerUnit": "12658.23"
+      },
+      "forecast": { "model": "linear_regression", "mape": 0.5, "fallback": false, "horizonDays": 7, "staleRateDays": 0 }
+    }
+  }
+}
+```
+
+**Cara hitung** (semua nominal IDR, aritmatika Decimal, dibulatkan **ke atas** 2 desimal; logika di `backend/src/domain/sinkingFund.js`):
+
+| Besaran | Rumus |
+|---|---|
+| `rate.predicted` | Kurs **terburuk** (rupiah paling lemah) antara kurs aktual terbaru dan prediksi 7 hari ml-service. Prediksi rupiah menguat tidak dipakai untuk menurunkan target |
+| `requiredAmountIdr` | `targetAmount ÷ rate.predicted` (kurs disimpan sebagai "mata uang tujuan per 1 IDR") |
+| `collectedIdr` | Σ INCOME − Σ EXPENSE seluruh transaksi user, minimal 0 |
+| `daysRemaining` | `targetDate − hari ini (WIB)` |
+| `dailyTarget` | `remainingIdr ÷ daysRemaining`; seluruh sisa kalau tenggat hari ini/terlewat; `0` kalau tercapai |
+| `savingCapacityPerDay` | (income − expense) 90 hari terakhir ÷ jumlah hari sejak transaksi pertama di jendela itu. `null` kalau belum ada pemasukan |
+
+**Status** (yang paling parah menang; semua alasan tetap ada di `reasons`):
+
+| Status | Alasan (`reasons`) |
+|---|---|
+| `DEFICIT` | `DEADLINE_PASSED` (tenggat lewat, dana kurang) · `EXCEEDS_SAVING_CAPACITY` (`dailyTarget` > `savingCapacityPerDay`) |
+| `AT_RISK` | `RATE_WEAKENING` (rupiah diprediksi melemah > 1%) · `DAILY_TARGET_JUMP` (`dailyTarget` > 120% rata-rata 30 kalkulasi sebelumnya) |
+| `ON_TRACK` | Selain itu. `GOAL_ACHIEVED` → goal otomatis berstatus `ACHIEVED` |
+
+Kalau ml-service tidak bisa dihubungi, kalkulasi tetap jalan memakai kurs terakhir sebagai prediksi datar (`forecast.fallback: true`). Prediksi di-cache per mata uang per tanggal kurs terbaru.
+
+- `200` · `401` · `404` · `409 GOAL_CANCELLED` · `503 RATES_UNAVAILABLE` (belum ada data kurs untuk mata uang goal)
