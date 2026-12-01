@@ -10,8 +10,9 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   // Jumlah reverse proxy di depan backend (0 di lokal, biasanya 1 di hosting cloud).
   trustProxy: Number(process.env.TRUST_PROXY || 0),
-  // Diisi workflow deploy (lihat docs/DEPLOYMENT.md), ditampilkan di GET /health.
-  commitSha: process.env.GIT_COMMIT_SHA || undefined,
+  // Ditampilkan di GET /health. Railway otomatis mengisi RAILWAY_GIT_COMMIT_SHA untuk deploy
+  // dari GitHub (lihat docs/DEPLOYMENT.md); GIT_COMMIT_SHA untuk override manual / host lain.
+  commitSha: process.env.GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || undefined,
 
   // FR-01. Pakai `||` dengan alasan yang sama seperti blok exchangeRate di bawah.
   auth: {
