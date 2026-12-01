@@ -344,7 +344,7 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [x] **M7.1** Kategori ter-seed + CRUD transaksi manual
 - [x] **M7.2** Upload CSV → transaksi muncul di `GET /transactions`
 - [x] **M8.1** Dokumen perbandingan API + kurs tersimpan di DB + histori ter-backfill
-- [ ] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi — *cron sudah jalan; logging terstruktur & deteksi kurs basi belum*
+- [x] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi
 - [x] **M9.1** AI service ter-container, ter-deploy, dipanggil backend, ada fallback
 - [x] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
 - [ ] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms

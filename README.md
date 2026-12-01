@@ -111,7 +111,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/api/v1/health` | Liveness: server hidup |
-| GET | `/api/v1/health/ready` | Readiness: server bisa terhubung ke database (503 kalau tidak) |
+| GET | `/api/v1/health/ready` | Readiness: server bisa terhubung ke database (503 kalau tidak) + status kurs `fresh`/`stale` (> 48 jam) |
 | POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
 | POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
 | GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |

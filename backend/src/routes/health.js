@@ -1,6 +1,8 @@
 import { Router } from 'express';
 
-export function createHealthRouter({ db, commitSha }) {
+const HOUR_MS = 3_600_000;
+
+export function createHealthRouter({ db, commitSha, staleAfterHours = 48, now = () => Date.now() }) {
   const router = Router();
 
   // Liveness: apakah proses masih hidup? Sengaja tidak menyentuh database,
@@ -15,15 +17,38 @@ export function createHealthRouter({ db, commitSha }) {
     });
   });
 
-  // Readiness: apakah siap melayani request? Butuh database yang bisa dihubungi.
+  // Readiness: apakah siap melayani request? Butuh database yang bisa dihubungi (503 kalau tidak).
+  // Kurs basi (cron tidak berhasil > staleAfterHours) hanya membuat status `degraded` dengan
+  // HTTP 200: API tetap bisa melayani, dan healthcheck deploy Railway memakai endpoint ini,
+  // jadi 503 di sini akan memblokir deploy perbaikan cron-nya sendiri.
   router.get('/ready', async (req, res) => {
+    let lastFetchedAt;
     try {
-      await db.query('SELECT 1');
-      res.json({ status: 'ready', database: 'up' });
+      const { rows } = await db.query('SELECT MAX(updated_at) AS last_fetched_at FROM exchange_rates');
+      lastFetchedAt = rows[0]?.last_fetched_at ?? null;
     } catch {
-      res.status(503).json({ status: 'not_ready', database: 'down' });
+      return res.status(503).json({ status: 'not_ready', database: 'down' });
     }
+
+    const exchangeRates = rateFreshness(lastFetchedAt, staleAfterHours, now());
+    res.json({
+      status: exchangeRates.status === 'fresh' ? 'ready' : 'degraded',
+      database: 'up',
+      exchangeRates,
+    });
   });
 
   return router;
+}
+
+function rateFreshness(lastFetchedAt, staleAfterHours, nowMs) {
+  if (!lastFetchedAt) return { status: 'missing', lastFetchedAt: null, ageHours: null, staleAfterHours };
+  const fetchedAt = new Date(lastFetchedAt);
+  const ageHours = Math.round(((nowMs - fetchedAt.getTime()) / HOUR_MS) * 10) / 10;
+  return {
+    status: ageHours > staleAfterHours ? 'stale' : 'fresh',
+    lastFetchedAt: fetchedAt.toISOString(),
+    ageHours,
+    staleAfterHours,
+  };
 }

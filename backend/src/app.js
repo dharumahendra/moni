@@ -4,6 +4,7 @@ import express from 'express';
 import { ZodError } from 'zod';
 import { config as defaultConfig } from './config.js';
 import { HttpError } from './lib/errors.js';
+import { logger as defaultLogger, requestLogger } from './lib/logger.js';
 import { createHealthRouter } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createGoalRouter } from './routes/goals.js';
@@ -15,11 +16,14 @@ import { createCsvUploadRouter } from './routes/csvUploads.js';
 
 // App dibuat lewat fungsi (tanpa listen) supaya test bisa memakai database/prisma palsu.
 // `config` boleh sebagian: bagian yang tidak diisi test memakai nilai dari config.js.
-export function createApp({ db, prisma, config, corsOrigin = '*' }) {
+export function createApp({ db, prisma, config, corsOrigin = '*', logger = defaultLogger }) {
   const appConfig = { ...defaultConfig, ...config };
   const app = express();
 
   app.disable('x-powered-by');
+  // Paling awal: setiap request mendapat requestId (req.log, header X-Request-Id) dan satu log
+  // akses berisi method, url, status, dan durasi.
+  app.use(requestLogger(logger));
   // Di belakang reverse proxy (Azure/Railway), rate limit butuh IP asli client dari X-Forwarded-For.
   app.set('trust proxy', appConfig.trustProxy);
   // `credentials` wajib supaya browser mau mengirim cookie refresh token lintas origin.
@@ -27,7 +31,10 @@ export function createApp({ db, prisma, config, corsOrigin = '*' }) {
   app.use(express.json());
   app.use(cookieParser());
 
-  app.use('/api/v1/health', createHealthRouter({ db, commitSha: appConfig.commitSha }));
+  app.use(
+    '/api/v1/health',
+    createHealthRouter({ db, commitSha: appConfig.commitSha, staleAfterHours: appConfig.exchangeRate?.staleAfterHours }),
+  );
   app.use('/api/v1/auth', createAuthRouter({ prisma, config: appConfig }));
   app.use('/api/v1/goals', createGoalRouter({ prisma, config: appConfig }));
   app.use('/api/v1/categories', createCategoryRouter({ prisma, config: appConfig }));
@@ -54,7 +61,8 @@ export function createApp({ db, prisma, config, corsOrigin = '*' }) {
     }
 
     const status = err.status ?? 500;
-    if (status >= 500) console.error(err);
+    // pino-http mencatat request ini sebagai error (beserta stack) lewat res.err.
+    if (status >= 500) res.err = err;
 
     res.status(status).json({
       error: {

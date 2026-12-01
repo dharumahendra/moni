@@ -96,8 +96,10 @@ Setelah itu cron harian mengisi kurs baru secara otomatis.
 
 ```bash
 curl https://<STAGING_URL>/api/v1/health        # commit = SHA terakhir di main
-curl https://<STAGING_URL>/api/v1/health/ready  # {"status":"ready","database":"up"}
+curl https://<STAGING_URL>/api/v1/health/ready  # {"status":"ready","database":"up","exchangeRates":{"status":"fresh",...}}
 ```
+
+`status: "degraded"` dengan `exchangeRates.status` `stale`/`missing` berarti cron kurs tidak berhasil lebih dari 48 jam (lihat bagian log di bawah). Endpoint tetap `200` dalam kondisi ini supaya healthcheck deploy tidak memblokir rilis perbaikannya; hanya database mati yang menghasilkan `503`.
 
 ## 4. Operasional
 
@@ -117,6 +119,16 @@ Pilih salah satu:
 ### Melihat log
 
 Dashboard Railway → service `backend` → Deployments → **View logs**, atau `railway logs --service backend --environment staging`.
+
+Log backend berformat JSON satu baris per event (`pino`), jadi bisa difilter di kolom pencarian log Railway:
+
+| Cari | Untuk |
+|---|---|
+| `@requestId:<id>` | Semua log satu request. Id-nya ada di header response `X-Request-Id`, minta user/frontend menyertakannya saat melapor error |
+| `@job:daily-pipeline` | Ringkasan cron harian: `savedCount`, `missingCurrencies`, `recalculation`, `durationMs` |
+| `@level:error` | Error saja (juga `warn`, `info`). Cron gagal total tercatat di sini |
+
+Level log bisa diubah lewat variable `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`).
 
 ## 5. Catatan Integrasi Frontend
 

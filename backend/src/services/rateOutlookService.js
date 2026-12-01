@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { logger as defaultLogger } from '../lib/logger.js';
 import { requestForecast as defaultRequestForecast } from './forecastClient.js';
 
 // Horizon & model forecast untuk kalkulasi target (FR-07): 7 hari sesuai target kelayakan
@@ -9,7 +10,7 @@ export const PLANNING_FORECAST = { horizon: 7, model: 'linear_regression', windo
 // Kurs aktual terbaru + prediksi jangka pendek untuk satu mata uang. Kalau ml-service mati
 // atau menolak (mis. histori terlalu pendek), kalkulasi tetap jalan dengan kurs terakhir
 // sebagai prediksi datar (`fallback: true`) -- sistem tidak boleh ikut mati karena AI service.
-export function createRateOutlookService({ prisma, config, requestForecast = defaultRequestForecast, logger = console }) {
+export function createRateOutlookService({ prisma, config, requestForecast = defaultRequestForecast, logger = defaultLogger }) {
   // Cache per mata uang per tanggal kurs terbaru: prediksi hanya berubah kalau ada kurs baru.
   const cache = new Map();
 
@@ -46,7 +47,7 @@ export function createRateOutlookService({ prisma, config, requestForecast = def
         return { latest, ...forecast };
       } catch (err) {
         // Fallback tidak di-cache supaya prediksi langsung dipakai lagi begitu ml-service pulih.
-        logger.warn(`[saving-calculation] Forecast ${targetCurrency} gagal, pakai kurs terakhir: ${err.message}`);
+        logger.warn({ currency: targetCurrency, err: err.message }, 'Forecast gagal, pakai kurs terakhir (fallback)');
         return { latest, predictedRates: [], model: null, mape: null, fallback: true };
       }
     },

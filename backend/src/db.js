@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { logger } from './lib/logger.js';
 
 export function createDb(databaseUrl) {
   if (!databaseUrl) {
@@ -12,7 +13,7 @@ export function createDb(databaseUrl) {
   });
 
   pool.on('error', (err) => {
-    console.error('Error tak terduga pada koneksi PostgreSQL', err);
+    logger.error({ err }, 'Error tak terduga pada koneksi PostgreSQL');
   });
 
   return pool;

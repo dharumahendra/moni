@@ -23,7 +23,9 @@ export async function runExchangeRateFetchJob({ prisma, config }) {
     ),
   );
 
-  return { date, baseCurrency, source, savedCount: saved.length };
+  // Mata uang yang dipantau tapi tidak dikembalikan API: kursnya tidak ter-update hari ini.
+  const missingCurrencies = trackedCurrencies.filter((currency) => !(currency in rates));
+  return { date, baseCurrency, source, savedCount: saved.length, missingCurrencies };
 }
 
 const BACKFILL_CHUNK_SIZE = 200;
