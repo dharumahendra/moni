@@ -54,6 +54,24 @@
   --text-amount: 28px;
   --text-amount--line-height: 1.15;
   --text-amount--font-weight: 500;
+
+  /* Transisi antar-langkah wizard: maju masuk dari kanan, mundur dari kiri. */
+  --animate-step-next: step-next 240ms ease-out;
+  --animate-step-back: step-back 240ms ease-out;
+
+  @keyframes step-next {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+  }
+
+  @keyframes step-back {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+  }
 }
 
 @theme inline {
