@@ -8,6 +8,15 @@ Ketua Kelompok: Muhammad Zakiyyuddin Abdul Adhiim - 24/545668/TK/60719
 Anggota 1: Dharu Bintang Mahendratama - 24/535960/TK/59484   
 Anggota 2: Razaqi Alkautsar -24/544958/TK/60570
 
+## Struktur Repo
+
+| Folder | Isi | Deploy |
+|---|---|---|
+| `frontend/` | Web app (lihat [`frontend/README.md`](frontend/README.md)) | Vercel |
+| `backend/` | REST API Express + PostgreSQL | Railway |
+| `ml-service/` | Forecasting kurs (FastAPI) | Railway (network privat) |
+| `docs/` | PRD, kontrak API, deployment | — |
+
 ## Backend
 
 Backend REST API (Express.js + PostgreSQL) yang dijalankan dengan Docker. Backend hanya mengirim data JSON, sehingga bisa dipakai oleh client web maupun mobile.
@@ -146,7 +155,7 @@ Workflow GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push d
 
 ## Deployment (Staging)
 
-Backend, ml-service, dan PostgreSQL staging berjalan di Railway. Railway terhubung langsung ke repo ini: setiap merge ke `main` (setelah CI hijau) otomatis di-build dan di-deploy.
+Backend, ml-service, dan PostgreSQL staging berjalan di Railway. Railway terhubung langsung ke repo ini: setiap merge ke `main` (setelah CI hijau) otomatis di-build dan di-deploy. Setiap service hanya di-build ulang kalau folder-nya sendiri berubah (`watchPatterns` di `railway.json`). Frontend di-deploy terpisah ke Vercel.
 
 - URL staging: `https://backend-staging-27ff6ecf.up.railway.app/api/v1`
 - Setup awal, environment variables, arsitektur, dan **cara rollback**: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
