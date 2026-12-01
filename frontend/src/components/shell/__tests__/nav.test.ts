@@ -18,6 +18,8 @@ describe("pageTitle", () => {
     expect(pageTitle("/goals")).toBe("Target");
     expect(pageTitle("/goals/new")).toBe("Target baru");
     expect(pageTitle("/goals/abc-123/edit")).toBe("Ubah target");
+    expect(pageTitle("/transactions/new")).toBe("Catat transaksi");
+    expect(pageTitle("/transactions/t1/edit")).toBe("Ubah transaksi");
     expect(pageTitle("/lain")).toBeUndefined();
   });
 });

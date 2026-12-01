@@ -24,6 +24,8 @@ export function isActive(pathname: string, href: string): boolean {
 const titleOverrides: readonly [RegExp, string][] = [
   [/^\/goals\/new$/, copy.goals.newGoal],
   [/^\/goals\/[^/]+\/edit$/, copy.goals.editTitle],
+  [/^\/transactions\/new$/, copy.transactions.newTransaction],
+  [/^\/transactions\/[^/]+\/edit$/, copy.transactions.editTitle],
 ];
 
 /** Judul halaman di header. */

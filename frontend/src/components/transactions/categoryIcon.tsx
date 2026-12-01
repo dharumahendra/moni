@@ -32,7 +32,7 @@ const ICONS: Record<string, TablerIcon> = {
   Gadget: IconDeviceMobile,
 };
 
-type CategoryIconProps = React.ComponentProps<TablerIcon> & { name: string | null | undefined };
+type CategoryIconProps = Omit<React.ComponentProps<TablerIcon>, "name"> & { name: string | null | undefined };
 
 /** Ikon kategori; kategori tidak dikenal (atau tanpa kategori) memakai ikon umum. */
 export function CategoryIcon({ name, ...props }: CategoryIconProps) {
