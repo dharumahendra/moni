@@ -69,6 +69,8 @@ describe("mutasi transaksi", () => {
     await act(() => result.current.mutateAsync("t1"));
     expect(calls[0]).toMatchObject({ method: "delete", url: "/transactions/t1" });
     expect(listItems(queryClient).map((t) => t.id)).toEqual(["t2"]);
+    const page = (queryClient.getQueryData(transactionKeys.list({})) as { pages: { meta: { total: number } }[] }).pages[0];
+    expect(page.meta.total).toBe(1);
   });
 
   it("buat → daftar (walau sedang tidak tampil) dimuat ulang sebelum selesai", async () => {

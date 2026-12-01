@@ -89,6 +89,16 @@ export const copy = {
     saving: "Menyimpan…",
     cancel: "Batal",
     csvLocked: "Transaksi ini dari mutasi CSV, jadi hanya kategori dan deskripsi yang bisa diubah.",
+    delete: "Hapus transaksi",
+    deleteTitle: "Hapus transaksi ini?",
+    deleteDescription: (title: string, amount: string) =>
+      `"${title}" (${amount}) akan dihapus permanen dan tidak bisa dikembalikan.`,
+    deleteConfirm: "Hapus",
+    deleteBack: "Kembali",
+    deleting: "Menghapus…",
+    loading: "Memuat transaksi…",
+    notFound: "Transaksi tidak ditemukan.",
+    backToList: "Kembali ke daftar transaksi",
   },
   goalForm: {
     stepsLabel: "Langkah pengisian target",

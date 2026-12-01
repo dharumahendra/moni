@@ -46,15 +46,19 @@ export function useTransaction(id: string) {
   });
 }
 
-/** Ubah isi semua daftar transaksi yang tersimpan di cache. */
+/** Ubah isi semua daftar transaksi di cache; `meta.total` ikut disesuaikan kalau jumlah item berubah. */
 function useEditCachedLists() {
   const queryClient = useQueryClient();
   return (edit: (items: Transaction[]) => Transaction[]) =>
-    queryClient.setQueriesData<TransactionPages>({ queryKey: transactionKeys.lists }, (data) =>
-      data
-        ? { ...data, pages: data.pages.map((page) => ({ ...page, data: { transactions: edit(page.data.transactions) } })) }
-        : data,
-    );
+    queryClient.setQueriesData<TransactionPages>({ queryKey: transactionKeys.lists }, (data) => {
+      if (!data) return data;
+      const pages = data.pages.map((page) => ({ ...page, data: { transactions: edit(page.data.transactions) } }));
+      const removed = data.pages.reduce((n, page, i) => n + page.data.transactions.length - pages[i].data.transactions.length, 0);
+      return {
+        ...data,
+        pages: pages.map((page) => ({ ...page, meta: { ...page.meta, total: page.meta.total - removed } })),
+      };
+    });
 }
 
 /**
