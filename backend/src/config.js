@@ -50,6 +50,13 @@ export const config = {
     internalCronSecret: process.env.INTERNAL_CRON_SECRET || undefined,
   },
 
+  // FR-04: upload mutasi rekening CSV.
+  csvUpload: {
+    maxFileSizeBytes: Number(process.env.CSV_UPLOAD_MAX_BYTES || 2 * 1024 * 1024),
+    // Maksimal upload per user per 15 menit.
+    rateLimit: { windowMs: 15 * 60 * 1000, max: Number(process.env.CSV_UPLOAD_RATE_LIMIT_MAX || 20) },
+  },
+
   // FR-06: proxy ke ml-service (lihat ml-service/README.md). `ml-service` adalah nama
   // service di docker-compose.yml, jadi itu default yang jalan di dalam container tanpa
   // konfigurasi tambahan; untuk dev tanpa Docker, override ke http://localhost:8000.

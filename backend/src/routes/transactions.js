@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { csvFileUpload } from '../middleware/csvFileUpload.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { createCsvUploadService } from '../services/csvUploadService.js';
 import { createTransactionService } from '../services/transactionService.js';
 import {
   createTransactionSchema,
@@ -12,8 +14,16 @@ import {
 export function createTransactionRouter({ prisma, config }) {
   const router = Router();
   const transactionService = createTransactionService({ prisma });
+  const csvUploadService = createCsvUploadService({ prisma });
 
   router.use(requireAuth({ config }));
+
+  // FR-04: multipart/form-data dengan satu file di field `file`. Hasilnya langsung muncul di
+  // GET /transactions dan ikut dihitung di saving calculation (FR-07).
+  router.post('/upload-csv', ...csvFileUpload({ config }), async (req, res) => {
+    const result = await csvUploadService.upload(req.user.id, { fileName: req.file.originalname, buffer: req.file.buffer });
+    res.status(201).json({ data: result });
+  });
 
   router.post('/', async (req, res) => {
     const transaction = await transactionService.create(req.user.id, createTransactionSchema.parse(req.body));

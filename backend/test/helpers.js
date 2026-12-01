@@ -78,11 +78,14 @@ export function fakeTransactionPrisma() {
     { id: '22222222-2222-4222-8222-222222222222', name: 'Hiburan', type: 'NON_ESSENTIAL' },
   ];
   const transactions = [];
+  const csvUploads = [];
   let categoryQueries = 0;
 
   const withCategory = (t) => ({ ...t, category: categories.find((c) => c.id === t.categoryId) ?? null });
   const matches = (t, where) =>
-    t.userId === where.userId &&
+    (!where.userId || t.userId === where.userId) &&
+    (!where.source || t.source === where.source) &&
+    (!where.csvUploadId || t.csvUploadId === where.csvUploadId) &&
     (!where.type || t.type === where.type) &&
     (!where.categoryId || t.categoryId === where.categoryId) &&
     (!where.date?.gte || t.date >= where.date.gte) &&
@@ -91,6 +94,38 @@ export function fakeTransactionPrisma() {
   return {
     categories,
     transactions,
+    csvUploads,
+    // Cukup untuk array of promises: query fake sudah jalan saat dipanggil.
+    $transaction: (operations) => Promise.all(operations),
+    csvUpload: {
+      async create({ data }) {
+        const upload = { id: `upload-${csvUploads.length + 1}`, uploadedAt: new Date(), ...data };
+        csvUploads.push(upload);
+        return { ...upload };
+      },
+      async update({ where, data }) {
+        const upload = csvUploads.find((u) => u.id === where.id);
+        Object.assign(upload, data);
+        return { ...upload };
+      },
+      async findFirst({ where }) {
+        const upload = csvUploads.find((u) => u.id === where.id && u.userId === where.userId);
+        return upload ? { ...upload } : null;
+      },
+      async findMany({ where, skip = 0, take = Infinity }) {
+        return csvUploads
+          .filter((u) => u.userId === where.userId)
+          .sort((a, b) => b.uploadedAt - a.uploadedAt)
+          .slice(skip, skip + take)
+          .map((u) => ({ ...u, _count: { transactions: transactions.filter((t) => t.csvUploadId === u.id).length } }));
+      },
+      async count({ where }) {
+        return csvUploads.filter((u) => u.userId === where.userId).length;
+      },
+      async delete({ where }) {
+        csvUploads.splice(csvUploads.findIndex((u) => u.id === where.id), 1);
+      },
+    },
     get categoryQueries() {
       return categoryQueries;
     },
@@ -134,6 +169,17 @@ export function fakeTransactionPrisma() {
       },
       async delete({ where }) {
         transactions.splice(transactions.findIndex((x) => x.id === where.id), 1);
+      },
+      async createMany({ data }) {
+        for (const row of data) {
+          transactions.push({ id: `trx-${transactions.length + 1}`, description: null, createdAt: new Date(), ...row });
+        }
+        return { count: data.length };
+      },
+      async deleteMany({ where }) {
+        const doomed = transactions.filter((t) => matches(t, where));
+        for (const t of doomed) transactions.splice(transactions.indexOf(t), 1);
+        return { count: doomed.length };
       },
     },
   };
