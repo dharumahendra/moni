@@ -420,3 +420,53 @@ Semua data halaman dashboard dalam **satu request**. Target harian dihitung ulan
 - `200` · `401` · `404` (goal tidak ada / milik user lain)
 
 Performa: dengan 5.000 transaksi, p50 17 ms dan p95 46 ms di lokal (`npm run bench:dashboard`).
+
+---
+
+## Smart Alert & Rekomendasi Pemangkasan (FR-10, FR-11) 🔒
+
+Alert dibuat **otomatis oleh pipeline harian** (cron 23:59 WIB, atau `POST /internal/cron/fetch-exchange-rate`) setelah target harian dihitung ulang, untuk goal yang statusnya `AT_RISK`/`DEFICIT`. Maksimal **satu alert per goal per jenis per hari**, jadi cron yang dijalankan ulang tidak membanjiri user. Alert juga tampil di `activeAlerts` pada `GET /goals/:id/dashboard`.
+
+| `type` | Kapan | Rekomendasi |
+|---|---|---|
+| `DEFICIT_RISK` | Target harian melebihi kemampuan menabung, tenggat lewat, atau target harian melonjak > 20% | Pemangkasan untuk menutup kekurangan per bulan |
+| `RATE_WEAKENING` | Rupiah diprediksi melemah > 1% dalam 7 hari | Sama seperti di atas |
+| `OVERSPENDING` | Pengeluaran sebuah kategori non-esensial 30 hari terakhir naik > 20% (dan ≥ Rp50.000) dibanding 30 hari sebelumnya | Kembalikan kategori itu ke level sebelumnya |
+
+**Cara hitung rekomendasi** (`backend/src/domain/spendingAnalysis.js`):
+- Kekurangan per bulan = yang terbesar antara (target harian − kemampuan menabung) × 30 dan tambahan kebutuhan akibat kurs melemah yang dibagi rata ke sisa hari × 30.
+- Pengeluaran per kategori 30 hari terakhir. Hanya kategori **NON_ESSENTIAL** yang dipangkas, dari yang terbesar, **maksimal 40% per kategori**, dibulatkan ke Rp1.000. Potongan di bawah Rp10.000 tidak disarankan.
+- Berhenti begitu kekurangan tertutup. Kalau tidak tertutup, pesan alert menyarankan menambah pemasukan atau memundurkan tanggal target.
+- Transaksi tanpa kategori tidak dianalisis, jadi kategorikan transaksi CSV yang `categoryId: null` supaya rekomendasi lebih akurat.
+
+`cutAmount` = saran potongan **per bulan** (IDR).
+
+Objek alert:
+
+```json
+{
+  "id": "…",
+  "goalId": "…",
+  "type": "RATE_WEAKENING",
+  "message": "Rupiah diprediksi melemah 2,17% terhadap JPY dalam 7 hari ke depan. Target tabungan harianmu kini Rp284.077. Coba pangkas Makan di Luar Rp320.000, Hiburan Rp240.000 dan Langganan Digital Rp74.000 per bulan. …",
+  "date": "2026-12-01T16:59:12.000Z",
+  "isRead": false,
+  "recommendations": [{ "id": "…", "categoryId": "…", "categoryName": "Makan di Luar", "categoryType": "NON_ESSENTIAL", "cutAmount": "320000" }]
+}
+```
+
+### `GET /alerts?isRead=false&goalId=&page=&perPage=`
+
+Alert milik user (dari semua goal-nya), terbaru dulu. `isRead` hanya menerima `true`/`false`.
+
+- `200` → `{ "data": { "alerts": [ ... ] }, "meta": { "page": 1, "perPage": 20, "total": 3 } }` · `400 VALIDATION_ERROR`
+
+### `PATCH /alerts/:id/read`
+
+Tandai alert sudah dibaca (hilang dari `activeAlerts` dashboard).
+
+- `200` → `{ "data": { "alert" } }` · `404`
+
+### `GET /alerts/:id/recommendations`
+
+- `200` → `{ "data": { "recommendations": [ ... ] } }` · `404`

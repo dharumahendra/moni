@@ -349,5 +349,5 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [x] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
 - [x] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms — *benchmark lokal: 5.000 transaksi p50 17 ms / p95 46 ms, 50.000 transaksi p50 49 ms (`npm run bench:dashboard`)*
 - [ ] **M10.2** Burn-down chart 3 garis, format disetujui FE
-- [ ] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau
+- [x] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau — *`test/integration/fullFlow.test.js`; burn-down chart ditambahkan ke test ini setelah M10.2*
 - [ ] **M11.2** Production live, Swagger terbit, dokumentasi & runbook selesai
