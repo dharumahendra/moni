@@ -20,8 +20,8 @@ COPY --chown=node:node prisma ./prisma
 RUN npm ci
 COPY --chown=node:node . .
 EXPOSE 3000
-# migrate deploy dulu supaya schema lokal selalu sinkron sebelum server jalan.
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
+# migrate deploy + seed kategori (idempotent) dulu supaya schema & data referensi lokal selalu sinkron sebelum server jalan.
+CMD ["sh", "-c", "npx prisma migrate deploy && node prisma/seed.js && npm run dev"]
 
 # ---- prod-deps: hanya dependency produksi (termasuk prisma CLI, dipakai `migrate deploy` saat start) ----
 FROM base AS prod-deps
@@ -39,4 +39,4 @@ COPY --chown=node:node src ./src
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-3000}/api/v1/health" || exit 1
-CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node prisma/seed.js && node src/server.js"]
