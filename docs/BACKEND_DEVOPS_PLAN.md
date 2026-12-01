@@ -24,6 +24,7 @@
    - Semua endpoint baru (selain `/auth/*` dan `/internal/cron/*`) harus lewat middleware auth yang dibuat di Minggu 5 dan memverifikasi kepemilikan `user_id`.
    - Setiap entitas baru harus nyambung ke entitas sebelumnya sesuai ERD (`Goal` → `User`, `Transaction` → `User`+`Category`+`CsvUpload`, `SavingCalculation` → `Goal`+`ExchangeRate`, `Alert` → `Goal`, `BudgetRecommendation` → `Alert`+`Category`).
    - Setiap target ditutup dengan **integration test alur penuh** (auth → goal → transaksi → kurs → kalkulasi → dashboard), bukan hanya unit test modul baru.
+   - Endpoint baru wajib ditambahkan ke `backend/src/docs/openapi.js` (Swagger); `test/openapi.test.js` gagal kalau ada route yang belum terdokumentasi.
    - Kalau fitur baru mengubah kontrak endpoint lama, update `docs/API.md` + beri tahu Razaqi (frontend) di PR description, jangan diam-diam.
 
 4. **Definition of Done (DoD) berlaku untuk semua 14 target:**
@@ -350,4 +351,4 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [x] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms — *benchmark lokal: 5.000 transaksi p50 17 ms / p95 46 ms, 50.000 transaksi p50 49 ms (`npm run bench:dashboard`)*
 - [ ] **M10.2** Burn-down chart 3 garis, format disetujui FE
 - [x] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau — *`test/integration/fullFlow.test.js`; burn-down chart ditambahkan ke test ini setelah M10.2*
-- [ ] **M11.2** Production live, Swagger terbit, dokumentasi & runbook selesai — *security pass selesai (helmet, rate limit endpoint tulis, cron secret, audit; lihat `docs/DEPLOYMENT.md`); production, Swagger, coverage gate belum*
+- [ ] **M11.2** Production live, Swagger terbit, dokumentasi & runbook selesai — *security pass selesai (helmet, rate limit endpoint tulis, cron secret, audit; lihat `docs/DEPLOYMENT.md`); Swagger UI di `/api/docs` selesai (dijaga test agar selalu sinkron dengan route); akun demo UAT selesai; production & coverage gate belum*

@@ -108,7 +108,7 @@ Untuk menambah/mengubah tabel:
 
 ### Endpoint
 
-Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md). Ringkasan:
+Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md). Versi interaktif (Swagger UI) tersaji di `/api/docs` pada server mana pun, mis. `http://localhost:3000/api/docs`. Ringkasan:
 
 | Method | Path | Keterangan |
 |---|---|---|

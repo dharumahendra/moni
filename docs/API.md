@@ -2,6 +2,8 @@
 
 Base URL: `/api/v1` — lokal `http://localhost:3000/api/v1`, staging lihat `docs/DEPLOYMENT.md`.
 
+**Swagger UI (bisa dicoba langsung dari browser):** `/api/docs`, mis. https://backend-staging-27ff6ecf.up.railway.app/api/docs/. Spesifikasi OpenAPI mentah di `/api/docs/openapi.json` (bisa di-import ke Postman/Insomnia atau generator client). Untuk endpoint 🔒: login lewat `POST /auth/login`, salin `accessToken`, klik **Authorize**. Dokumen ini tetap jadi rujukan aturan bisnis yang lengkap.
+
 ## Konvensi
 
 - Request dan response memakai JSON. Response sukses dibungkus `{ "data": ... }`.
