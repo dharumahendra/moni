@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { ZodError } from 'zod';
 import { config as defaultConfig } from './config.js';
 import { HttpError } from './lib/errors.js';
@@ -16,6 +17,20 @@ import { createExchangeRateRouter } from './routes/exchangeRates.js';
 import { createCronRouter } from './routes/cron.js';
 import { createCsvUploadRouter } from './routes/csvUploads.js';
 import { createAlertRouter } from './routes/alerts.js';
+import { openApiSpec } from './docs/openapi.js';
+
+// Semua router API (selain health) di bawah /api/v1. Juga dibaca test/openapi.test.js untuk
+// memastikan setiap route terdokumentasi di Swagger.
+export const API_ROUTERS = [
+  ['/auth', createAuthRouter],
+  ['/goals', createGoalRouter],
+  ['/categories', createCategoryRouter],
+  ['/transactions', createTransactionRouter],
+  ['/csv-uploads', createCsvUploadRouter],
+  ['/alerts', createAlertRouter],
+  ['/exchange-rates', createExchangeRateRouter],
+  ['/internal/cron', createCronRouter],
+];
 
 // App dibuat lewat fungsi (tanpa listen) supaya test bisa memakai database/prisma palsu.
 // `config` boleh sebagian: bagian yang tidak diisi test memakai nilai dari config.js.
@@ -38,18 +53,25 @@ export function createApp({ db, prisma, config, corsOrigin = '*', logger = defau
   app.use(cookieParser());
   app.use(writeRateLimit({ config: appConfig }));
 
+  // Dokumentasi interaktif (Swagger UI) + spesifikasi mentah untuk generator client/Postman.
+  // Aset Swagger UI disajikan dari server ini sendiri, jadi lolos CSP default helmet.
+  app.get('/api/docs/openapi.json', (req, res) => res.json(openApiSpec));
+  app.use(
+    '/api/docs',
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec, {
+      customSiteTitle: 'MONI API Docs',
+      swaggerOptions: { persistAuthorization: true, displayRequestDuration: true, tryItOutEnabled: true },
+    }),
+  );
+
   app.use(
     '/api/v1/health',
     createHealthRouter({ db, commitSha: appConfig.commitSha, staleAfterHours: appConfig.exchangeRate?.staleAfterHours }),
   );
-  app.use('/api/v1/auth', createAuthRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/goals', createGoalRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/categories', createCategoryRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/transactions', createTransactionRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/csv-uploads', createCsvUploadRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/alerts', createAlertRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/exchange-rates', createExchangeRateRouter({ prisma, config: appConfig }));
-  app.use('/api/v1/internal/cron', createCronRouter({ prisma, config: appConfig }));
+  for (const [path, createRouter] of API_ROUTERS) {
+    app.use(`/api/v1${path}`, createRouter({ prisma, config: appConfig }));
+  }
 
   app.use((req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not Found' } });
