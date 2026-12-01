@@ -106,6 +106,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
 | POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
 | GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |
+| GET | `/api/v1/goals/:id/saving-calculation` | Target tabungan harian terkini + status `ON_TRACK`/`AT_RISK`/`DEFICIT` (FR-07). Butuh login |
 | GET | `/api/v1/categories` | Kategori standar esensial/non-esensial (FR-12). Butuh login |
 | GET, POST | `/api/v1/transactions` | List (filter `from`, `to`, `type`, `categoryId`, pagination) & catat transaksi manual (FR-03). Butuh login |
 | GET, PUT, DELETE | `/api/v1/transactions/:id` | Detail, ubah, hapus transaksi. Butuh login |
