@@ -33,6 +33,8 @@ type GoalWizardProps = {
   /** Simpan ke API. Error yang dilempar ditampilkan di form/field terkait. */
   onSubmit: (values: GoalFormOutput) => Promise<unknown>;
   cancelHref: string;
+  /** Dipanggil saat Batal ditekan (mis. untuk mereset form). */
+  onCancel?: () => void;
   /** Mode ubah: semua langkah sudah terisi, jadi bisa lompat ke langkah mana saja. */
   allStepsReachable?: boolean;
 };
@@ -40,7 +42,14 @@ type GoalWizardProps = {
 const EMPTY: GoalFormInput = { destinationCountry: "", targetCurrency: "" as GoalFormInput["targetCurrency"], targetDate: "", targetAmount: "" };
 
 /** Form target berbentuk tiket + wizard 3 langkah (keputusan desain alternatif B). */
-export function GoalWizard({ defaultValues = EMPTY, submitLabel, onSubmit, cancelHref, allStepsReachable = false }: GoalWizardProps) {
+export function GoalWizard({
+  defaultValues = EMPTY,
+  submitLabel,
+  onSubmit,
+  cancelHref,
+  onCancel,
+  allStepsReachable = false,
+}: GoalWizardProps) {
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(allStepsReachable ? LAST : 0);
   const [direction, setDirection] = useState<"next" | "back">("next");
@@ -192,7 +201,7 @@ export function GoalWizard({ defaultValues = EMPTY, submitLabel, onSubmit, cance
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {step === 0 ? (
-            <Link href={cancelHref} className={buttonClass({ variant: "secondary" })}>
+            <Link href={cancelHref} onClick={onCancel} className={buttonClass({ variant: "secondary" })}>
               {copy.goalForm.cancel}
             </Link>
           ) : (
