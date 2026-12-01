@@ -43,6 +43,9 @@ export const config = {
       .filter(Boolean),
     // Format cron standar 5 kolom. Default: setiap hari pukul 23:59 (lihat ML_Architecture.md 3.1).
     cronSchedule: process.env.EXCHANGE_RATE_CRON_SCHEDULE || '59 23 * * *',
+    cronTimezone: 'Asia/Jakarta',
+    // GET /health/ready melaporkan kurs basi kalau penarikan terakhir lebih lama dari ini.
+    staleAfterHours: Number(process.env.EXCHANGE_RATE_STALE_HOURS || 48),
     source: 'frankfurter',
     // Header rahasia untuk endpoint internal /internal/cron/*, karena FR-01 (JWT) belum ada.
     // String kosong dianggap "tidak diset" supaya endpoint tidak diam-diam terkunci oleh

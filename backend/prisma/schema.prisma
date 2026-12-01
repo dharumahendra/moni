@@ -144,6 +144,10 @@ model ExchangeRate {
   date           DateTime @db.Date
   source         String
   createdAt      DateTime @default(now()) @map("created_at")
+  // Ikut diperbarui setiap upsert cron/backfill. MAX(updated_at) = kapan kurs terakhir berhasil
+  // ditarik, dipakai /health/ready untuk mendeteksi kurs basi (`date` tidak bisa dipakai:
+  // Frankfurter tidak terbit di akhir pekan/libur, jadi `date` terbaru bisa 3-4 hari lalu).
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
 
   savingCalculations SavingCalculation[]
 
