@@ -40,6 +40,17 @@ export function createAuthService({ prisma }) {
       return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
     },
 
+    // Hapus akun sendiri beserta seluruh datanya (goal, transaksi, upload CSV, alert: semua
+    // relasi user ber-onDelete Cascade). Wajib konfirmasi password, supaya access token yang
+    // bocor tidak cukup untuk menghapus akun.
+    async deleteAccount(userId, password) {
+      const user = await prisma.user.findUnique({ where: { id: userId } });
+      if (!user || !(await verifyPassword(user.passwordHash, password))) {
+        throw new HttpError(401, 'INVALID_CREDENTIALS', 'Password salah');
+      }
+      await prisma.user.delete({ where: { id: userId } });
+    },
+
     findById(id) {
       return prisma.user.findUnique({ where: { id }, select: publicUser });
     },

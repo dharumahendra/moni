@@ -146,3 +146,39 @@ describe('sesi: /me, /refresh, /logout', () => {
     assert.equal((await agent.post('/api/v1/auth/refresh')).status, 401);
   });
 });
+
+describe('DELETE /api/v1/auth/me', () => {
+  async function registeredSession(prisma) {
+    const app = buildApp({ prisma });
+    await request(app).post('/api/v1/auth/register').send(validUser);
+    const login = await request(app).post('/api/v1/auth/login').send(validUser);
+    return { app, auth: `Bearer ${login.body.data.accessToken}` };
+  }
+
+  test('menghapus akun sendiri setelah konfirmasi password, lalu email bisa didaftarkan ulang', async () => {
+    const prisma = fakeUserPrisma();
+    const { app, auth } = await registeredSession(prisma);
+
+    const res = await request(app).delete('/api/v1/auth/me').set('Authorization', auth).send({ password: validUser.password });
+
+    assert.equal(res.status, 204);
+    assert.equal(prisma.users.length, 0);
+    assert.match(res.headers['set-cookie'][0], /refreshToken=;/);
+    assert.equal((await request(app).post('/api/v1/auth/register').send(validUser)).status, 201);
+  });
+
+  test('password salah → 401, password kosong → 400, tanpa token → 401; akun tetap ada', async () => {
+    const prisma = fakeUserPrisma();
+    const { app, auth } = await registeredSession(prisma);
+
+    const wrong = await request(app).delete('/api/v1/auth/me').set('Authorization', auth).send({ password: 'salah12345' });
+    const missing = await request(app).delete('/api/v1/auth/me').set('Authorization', auth).send({});
+    const anonymous = await request(app).delete('/api/v1/auth/me').send({ password: validUser.password });
+
+    assert.equal(wrong.status, 401);
+    assert.equal(wrong.body.error.code, 'INVALID_CREDENTIALS');
+    assert.equal(missing.status, 400);
+    assert.equal(anonymous.status, 401);
+    assert.equal(prisma.users.length, 1);
+  });
+});

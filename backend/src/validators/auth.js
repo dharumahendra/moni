@@ -17,3 +17,7 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Password wajib diisi'),
 });
+
+export const deleteAccountSchema = z.object({
+  password: z.string({ error: 'Password wajib diisi untuk menghapus akun' }).min(1, 'Password wajib diisi untuk menghapus akun'),
+});
