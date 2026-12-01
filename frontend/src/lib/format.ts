@@ -79,3 +79,15 @@ export function todayWIB(now: Date = new Date()): string {
     day: "2-digit",
   }).format(now);
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Selisih hari kalender antara dua tanggal "YYYY-MM-DD" (`to` - `from`). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDateOnly(to).getTime() - parseDateOnly(from).getTime()) / DAY_MS);
+}
+
+/** Tanggal "YYYY-MM-DD" ditambah n hari. */
+export function addDays(date: string, days: number): string {
+  return new Date(parseDateOnly(date).getTime() + days * DAY_MS).toISOString().slice(0, 10);
+}

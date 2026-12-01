@@ -110,7 +110,8 @@ export function refreshSession(): Promise<Session> {
     .post<ApiEnvelope<Session>>("/auth/refresh")
     .then((res) => {
       tokenStore.set(res.data.data.accessToken);
-      return res.data.data;
+      // 204 No Content (mis. DELETE) tidak punya body.
+  return res.data?.data;
     })
     .finally(() => {
       refreshPromise = null;
@@ -143,5 +144,6 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
 /** Request lalu kembalikan isi `data` dari envelope `{ data }`. */
 export async function request<T>(config: AxiosRequestConfig): Promise<T> {
   const res = await api.request<ApiEnvelope<T>>(config);
-  return res.data.data;
+  // 204 No Content (mis. DELETE) tidak punya body.
+  return res.data?.data;
 }

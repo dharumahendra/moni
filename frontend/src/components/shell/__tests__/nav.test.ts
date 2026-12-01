@@ -15,7 +15,9 @@ describe("isActive", () => {
 describe("pageTitle", () => {
   it("memakai label menu yang aktif", () => {
     expect(pageTitle("/dashboard")).toBe("Dashboard");
-    expect(pageTitle("/goals/new")).toBe("Target");
+    expect(pageTitle("/goals")).toBe("Target");
+    expect(pageTitle("/goals/new")).toBe("Target baru");
+    expect(pageTitle("/goals/abc-123/edit")).toBe("Ubah target");
     expect(pageTitle("/lain")).toBeUndefined();
   });
 });

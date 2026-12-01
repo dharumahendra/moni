@@ -20,8 +20,16 @@ export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Judul halaman di header: label menu yang aktif. */
+/** Sub-halaman yang punya judul sendiri; selain ini judul = label menu aktif. */
+const titleOverrides: readonly [RegExp, string][] = [
+  [/^\/goals\/new$/, copy.goals.newGoal],
+  [/^\/goals\/[^/]+\/edit$/, copy.goals.editTitle],
+];
+
+/** Judul halaman di header. */
 export function pageTitle(pathname: string): string | undefined {
+  const override = titleOverrides.find(([pattern]) => pattern.test(pathname));
+  if (override) return override[1];
   return mainNav.find((item) => isActive(pathname, item.href))?.label;
 }
 

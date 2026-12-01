@@ -41,3 +41,24 @@ export const sessionBody = (accessToken = "token-baru") => ({
     expiresIn: 900,
   },
 });
+
+/** Contoh goal untuk test; field bisa ditimpa. */
+export const goalFixture = (overrides: Record<string, unknown> = {}) => ({
+  id: "g1",
+  destinationCountry: "Australia",
+  targetCurrency: "AUD",
+  targetDate: "2027-07-01",
+  targetAmount: "25000.50",
+  status: "ACTIVE",
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  ...overrides,
+});
+
+/** Kurs contoh: 1 AUD = Rp 10.000 (rate = AUD per 1 IDR). */
+export const ratesBody = () => ({
+  data: [
+    { id: "r1", baseCurrency: "IDR", targetCurrency: "AUD", rate: "0.0001", date: "2026-11-30T00:00:00.000Z", source: "frankfurter" },
+    { id: "r2", baseCurrency: "IDR", targetCurrency: "JPY", rate: "0.01", date: "2026-11-30T00:00:00.000Z", source: "frankfurter" },
+  ],
+});

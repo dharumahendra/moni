@@ -26,3 +26,38 @@ export type Session = {
 
 export type RegisterInput = { name: string; email: string; password: string };
 export type LoginInput = { email: string; password: string };
+
+// Goals / Target keberangkatan (FR-02)
+export const SUPPORTED_CURRENCIES = ["USD", "AUD", "EUR", "GBP", "JPY", "SGD"] as const;
+export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
+export type GoalStatus = "ACTIVE" | "ACHIEVED" | "CANCELLED";
+
+export type Goal = {
+  id: string;
+  destinationCountry: string | null;
+  targetCurrency: CurrencyCode;
+  /** YYYY-MM-DD */
+  targetDate: string;
+  /** Nominal dalam mata uang tujuan, string desimal (mis. "25000.50"). */
+  targetAmount: string;
+  status: GoalStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GoalInput = {
+  destinationCountry?: string | null;
+  targetCurrency: CurrencyCode;
+  targetDate: string;
+  targetAmount: string;
+};
+
+// Kurs (FR-05). `rate` = mata uang tujuan per 1 IDR (mis. AUD 0.000082), jangan ditampilkan mentah.
+export type ExchangeRate = {
+  id: string;
+  baseCurrency: string;
+  targetCurrency: string;
+  rate: string;
+  date: string;
+  source: string;
+};
