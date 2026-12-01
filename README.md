@@ -106,6 +106,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/auth/register`, `/login`, `/refresh`, `/logout` · GET `/me` | Registrasi & sesi (FR-01) |
 | POST, GET | `/api/v1/goals` | Buat / daftar target keberangkatan (FR-02, butuh login) |
 | GET, PUT, DELETE | `/api/v1/goals/:id` | Detail / ubah / batalkan target (soft-delete) |
+| GET | `/api/v1/goals/:id/saving-calculation` | Target tabungan harian terkini + status `ON_TRACK`/`AT_RISK`/`DEFICIT` (FR-07). Butuh login |
 | GET | `/api/v1/categories` | Kategori standar esensial/non-esensial (FR-12). Butuh login |
 | GET, POST | `/api/v1/transactions` | List (filter `from`, `to`, `type`, `categoryId`, pagination) & catat transaksi manual (FR-03). Butuh login |
 | GET, PUT, DELETE | `/api/v1/transactions/:id` | Detail, ubah, hapus transaksi. Butuh login |
@@ -123,6 +124,8 @@ Cron harian hanya mengisi 1 baris per hari sejak pertama kali dijalankan — tid
 npm run db:backfill-rates                                   # default: 2 tahun terakhir s.d. hari ini
 npm run db:backfill-rates -- --from=2023-01-01 --to=2024-12-31  # rentang custom
 ```
+
+> **Wajib dijalankan ulang setelah migration `widen_exchange_rate_precision`.** Sebelumnya kolom kurs `Decimal(18,6)` memotong kurs berbasis IDR (mis. USD ≈ 0.0000613 → 0.000061), sehingga pergerakan rupiah < ~1% hilang dari data. Backfill ulang meng-update nilai lama dengan presisi penuh.
 
 Aman dijalankan berkali-kali (idempotent, upsert per tanggal) — termasuk kalau rentangnya tumpang tindih dengan data yang sudah ada. IDR hanya tersedia di Frankfurter sejak ~1999-01-04 (lihat `docs/Exchange_Rate_API_Comparison.md`); rentang lebih jauh dari itu akan gagal dengan error dari API.
 

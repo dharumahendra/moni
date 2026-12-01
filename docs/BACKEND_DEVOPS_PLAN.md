@@ -346,7 +346,7 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [ ] **M8.1** Dokumen perbandingan API + kurs tersimpan di DB + histori ter-backfill
 - [ ] **M8.2** Cron berjalan terjadwal, logging terstruktur, `/health/ready` mendeteksi kurs basi
 - [ ] **M9.1** AI service ter-container, ter-deploy, dipanggil backend, ada fallback
-- [ ] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
+- [x] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
 - [ ] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms
 - [ ] **M10.2** Burn-down chart 3 garis, format disetujui FE
 - [ ] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau
