@@ -62,6 +62,9 @@ describe("CreateGoal (tiket + wizard)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Simpan target" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/goals"));
+    // Form direset (halaman disimpan Next lewat Activity): kembali ke langkah 1 dan kosong.
+    expect(screen.getByRole("heading", { name: "Mau berangkat ke mana?" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Negara tujuan (opsional)")).toHaveValue("");
     const post = calls.find((c) => c.method === "post" && c.url === "/goals")!;
     expect(JSON.parse(post.data)).toEqual({
       destinationCountry: "Australia",

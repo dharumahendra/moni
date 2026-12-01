@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Button, Card, buttonClass } from "@/components/ui";
+import { useFormReset } from "@/hooks/useFormReset";
 import { useGoal, useUpdateGoal } from "@/hooks/useGoals";
 import { toApiError } from "@/lib/api";
 import { copy } from "@/lib/copy";
@@ -45,6 +46,7 @@ export function EditGoal() {
   const router = useRouter();
   const goal = useGoal(id);
   const updateGoal = useUpdateGoal(id);
+  const form = useFormReset();
 
   if (goal.isPending) return <GoalWizardSkeleton />;
 
@@ -65,14 +67,16 @@ export function EditGoal() {
   const current = goal.data;
   return (
     <GoalWizard
-      key={current.id}
+      key={`${current.id}-${form.key}`}
       allStepsReachable
       defaultValues={toFormValues(current)}
       submitLabel={copy.goalForm.editSubmit}
       cancelHref="/goals"
+      onCancel={form.reset}
       onSubmit={async (values) => {
         const changes = toUpdateInput(values, current);
         if (Object.keys(changes).length > 0) await updateGoal.mutateAsync(changes);
+        form.reset();
         router.push("/goals");
       }}
     />

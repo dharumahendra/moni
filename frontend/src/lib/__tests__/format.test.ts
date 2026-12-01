@@ -1,6 +1,10 @@
 import {
   addDays,
   daysBetween,
+  formatDayLabel,
+  formatMonth,
+  monthRange,
+  shiftMonth,
   formatCurrency,
   formatDate,
   formatIDR,
@@ -75,5 +79,25 @@ describe("daysBetween & addDays", () => {
   it("menambah hari melewati bulan/tahun", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+});
+
+describe("bulan & label hari", () => {
+  it("rentang bulan termasuk Februari kabisat", () => {
+    expect(monthRange("2026-12")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(monthRange("2028-02")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+  });
+
+  it("geser bulan melewati tahun", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(formatMonth("2026-12")).toBe("Desember 2026");
+  });
+
+  it("label hari relatif terhadap hari ini", () => {
+    expect(formatDayLabel("2026-12-01", "2026-12-01")).toBe("Hari ini");
+    expect(formatDayLabel("2026-11-30", "2026-12-01")).toBe("Kemarin");
+    expect(formatDayLabel("2026-11-27", "2026-12-01")).toBe("Jumat, 27 Nov");
+    expect(formatDayLabel("2025-11-27", "2026-12-01")).toBe("Kamis, 27 Nov 2025");
   });
 });

@@ -61,3 +61,38 @@ export type ExchangeRate = {
   date: string;
   source: string;
 };
+
+// Kategori (FR-12) & Transaksi (FR-03). Semua nominal transaksi dalam IDR.
+export type Category = { id: string; name: string; type: CategoryType };
+export type TransactionType = "INCOME" | "EXPENSE";
+export type TransactionSource = "MANUAL" | "CSV";
+
+export type Transaction = {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  amount: string;
+  type: TransactionType;
+  categoryId: string | null;
+  category: Category | null;
+  description: string | null;
+  source: TransactionSource;
+  csvUploadId: string | null;
+  createdAt: string;
+};
+
+export type TransactionInput = {
+  date: string;
+  amount: string;
+  type: TransactionType;
+  categoryId?: string | null;
+  description?: string | null;
+};
+
+/** Filter GET /transactions (semua opsional). */
+export type TransactionFilters = {
+  from?: string;
+  to?: string;
+  type?: TransactionType;
+  categoryId?: string;
+};
