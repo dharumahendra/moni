@@ -1,4 +1,5 @@
-import type { GoalFormOutput } from "@/lib/validation/goal";
+import { apiToAmountInput } from "@/lib/amount";
+import type { GoalFormInput, GoalFormOutput } from "@/lib/validation/goal";
 import type { Goal, GoalInput } from "@/types/api";
 
 /** Nilai form → body POST. Negara kosong tidak dikirim (backend menolak string kosong). */
@@ -22,4 +23,14 @@ export function toUpdateInput(values: GoalFormOutput, goal: Goal): Partial<GoalI
   if (values.targetDate !== goal.targetDate) changes.targetDate = values.targetDate;
   if (!sameAmount(values.targetAmount, goal.targetAmount)) changes.targetAmount = values.targetAmount;
   return changes;
+}
+
+/** Goal dari API → nilai awal form ubah. */
+export function toFormValues(goal: Goal): GoalFormInput {
+  return {
+    destinationCountry: goal.destinationCountry ?? "",
+    targetCurrency: goal.targetCurrency,
+    targetDate: goal.targetDate,
+    targetAmount: apiToAmountInput(goal.targetAmount),
+  };
 }

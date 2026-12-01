@@ -92,7 +92,7 @@ describe("CreateGoal (tiket + wizard)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Kembali" }));
     expect(await screen.findByLabelText("Tanggal keberangkatan")).toHaveValue(future);
-    await userEvent.click(screen.getByRole("button", { name: "Kembali ke langkah 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Buka langkah 1" }));
     expect(await screen.findByLabelText("Negara tujuan (opsional)")).toHaveValue("Jepang");
   });
 

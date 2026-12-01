@@ -55,7 +55,7 @@ export const copy = {
   goalForm: {
     stepsLabel: "Langkah pengisian target",
     stepOf: (step: number, total: number) => `langkah ${step} dari ${total}`,
-    goToStep: (step: number) => `Kembali ke langkah ${step}`,
+    goToStep: (step: number) => `Buka langkah ${step}`,
     questions: ["Mau berangkat ke mana?", "Kapan kamu berangkat?", "Berapa dana yang dibutuhkan?"],
     country: "Negara tujuan (opsional)",
     countryPlaceholder: "mis. Australia",
