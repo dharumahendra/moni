@@ -1,4 +1,4 @@
-import { initials, isActive, pageTitle } from "../nav";
+import { activeHref, initials, isActive, pageSubtitle, pageTitle } from "../nav";
 
 describe("isActive", () => {
   it("cocok persis dan untuk sub-halaman", () => {
@@ -30,5 +30,22 @@ describe("initials", () => {
     expect(initials("  budi  santoso  wijaya ")).toBe("BW");
     expect(initials("razaqi")).toBe("R");
     expect(initials("")).toBe("?");
+  });
+});
+
+describe("activeHref", () => {
+  it("memilih menu paling spesifik", () => {
+    expect(activeHref("/transactions/upload")).toBe("/transactions/upload");
+    expect(activeHref("/transactions/new")).toBe("/transactions");
+    expect(activeHref("/alerts")).toBe("/alerts");
+    expect(activeHref("/lain")).toBeUndefined();
+  });
+});
+
+describe("pageSubtitle", () => {
+  it("punya kalimat bantu untuk setiap halaman", () => {
+    expect(pageSubtitle("/dashboard")).toBeTruthy();
+    expect(pageSubtitle("/goals/abc/edit")).toBeTruthy();
+    expect(pageSubtitle("/lain")).toBeUndefined();
   });
 });

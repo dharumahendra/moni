@@ -11,7 +11,7 @@ export function Avatar({ name, size = "sm", className }: AvatarProps) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white",
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-white",
         size === "sm" ? "size-9 text-caption" : "size-14 text-h3",
         className,
       )}
