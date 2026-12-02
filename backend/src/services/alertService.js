@@ -74,7 +74,32 @@ function alertTypesFor(calc) {
   return types;
 }
 
-export function createAlertService({ prisma }) {
+// Konteks goal untuk prompt LLM (alertMessageWriter.js). Nominal sudah diformat rupiah supaya LLM
+// tinggal menyalin, dan validasi jawabannya bisa mencocokkan nominal yang disebut.
+function messageContext(goal, calc, current, recommendations) {
+  const required = Number(calc.requiredAmountIdr);
+  return {
+    destination: goal.destinationCountry ?? null,
+    currency: calc.currency,
+    daysRemaining: calc.daysRemaining,
+    progressPercent: required > 0 && calc.collectedIdr !== undefined ? percent(Math.min((Number(calc.collectedIdr) / required) * 100, 100)) : undefined,
+    remaining: calc.remainingIdr ? rupiah(calc.remainingIdr) : undefined,
+    dailyTarget: rupiah(calc.dailyTarget),
+    nonEssentialSpending: current
+      .filter((item) => item.categoryType === 'NON_ESSENTIAL')
+      .sort((a, b) => Number(b.amount) - Number(a.amount))
+      .slice(0, 5)
+      .map((item) => ({ categoryName: item.categoryName, amount: rupiah(item.amount) })),
+    cuts: recommendations.map((rec) => ({ categoryName: rec.categoryName, amount: rupiah(rec.cutAmount) })),
+  };
+}
+
+/**
+ * @param {object} deps
+ * @param {object} [deps.messageWriter]  Penulis ulang pesan lewat LLM (createAlertMessageWriter). Tanpa ini,
+ *   pesan template dipakai apa adanya.
+ */
+export function createAlertService({ prisma, messageWriter = null }) {
   // Pengeluaran per kategori dalam rentang [from, to] (inklusif), diagregasi di database.
   async function spendingByCategory(userId, from, to) {
     const groups = await prisma.transaction.groupBy({
@@ -147,11 +172,18 @@ export function createAlertService({ prisma }) {
 
       const fresh = drafts.filter((draft) => !alreadySent.has(draft.type));
       for (const draft of fresh) {
+        const { message } = messageWriter
+          ? await messageWriter.rewrite({
+              type: draft.type,
+              message: draft.message,
+              context: messageContext(goal, calc, current, draft.recommendations),
+            })
+          : draft;
         await prisma.alert.create({
           data: {
             goalId: goal.id,
             type: draft.type,
-            message: draft.message,
+            message,
             budgetRecommendations: {
               create: draft.recommendations.map((rec) => ({ categoryId: rec.categoryId, cutAmount: rec.cutAmount.toString() })),
             },

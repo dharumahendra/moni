@@ -492,6 +492,12 @@ Alert dibuat **otomatis oleh pipeline harian** (cron 23:59 WIB, atau `POST /inte
 
 `cutAmount` = saran potongan **per bulan** (IDR).
 
+**Pesan alert dengan LLM** (`backend/src/services/alertMessageWriter.js`, opsional): kalau `LLM_API_KEY` diset, `message` ditulis ulang oleh LLM supaya lebih personal. Default-nya **Gemini API** (`gemini-2.5-flash`, key dari Google AI Studio) lewat endpoint yang kompatibel OpenAI, dengan thinking dimatikan (`reasoning_effort: none`). Penyedia lain yang kompatibel OpenAI, mis. OpenRouter, bisa dipakai cukup dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`. Konteks yang dikirim: pesan template, negara tujuan, mata uang, sisa hari, persentase dana terkumpul, kekurangan dana, target harian, 5 kategori non-esensial terbesar 30 hari terakhir, dan rekomendasi pemangkasan. Tidak ada email, nama, atau transaksi mentah yang dikirim.
+- LLM hanya mengubah kalimat. Angka dan `recommendations` tetap dari perhitungan di atas.
+- Jawaban LLM ditolak dan **pesan template dipakai** kalau kosong, lebih dari 600 karakter, berisi tautan, atau menyebut nominal rupiah yang tidak ada di data. Template juga dipakai kalau API key kosong, terjadi timeout (15 detik), atau penyedia LLM membalas error (mis. kuota gratis Gemini habis).
+- Setelah 2 kegagalan berturut-turut dalam satu run pipeline harian, alert sisanya pada run itu langsung memakai template.
+- Bentuk response tidak berubah: klien tidak perlu membedakan pesan LLM dan template.
+
 Objek alert:
 
 ```json

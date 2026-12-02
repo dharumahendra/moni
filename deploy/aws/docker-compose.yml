@@ -50,6 +50,11 @@ services:
       INTERNAL_CRON_SECRET: ${INTERNAL_CRON_SECRET:?INTERNAL_CRON_SECRET belum diset}
       FORECAST_SERVICE_URL: http://ml-service:8000
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Opsional: pesan Smart Alert via LLM (default Gemini API). Kosong = pesan template.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
     volumes:
       - ./certs:/certs:ro
     depends_on:

@@ -35,6 +35,9 @@ export function checkConfig(config) {
       'DATABASE_URL memakai sslmode tapi DATABASE_SSL_CA_FILE kosong: pg memverifikasi sertifikat dengan CA sistem, yang menolak sertifikat Amazon RDS (/health/ready akan 503). Set ke CA bundle RDS.',
     );
   }
+  if (config.llm && !config.llm.apiKey) {
+    warnings.push('LLM_API_KEY tidak diset: pesan Smart Alert memakai template (tanpa LLM).');
+  }
   if (config.corsOrigin !== '*' && config.auth.cookieSameSite !== 'none' && !isSameSiteAsBackend(config.corsOrigin)) {
     warnings.push('AUTH_COOKIE_SAMESITE bukan "none" padahal frontend beda domain: cookie refresh token tidak akan terkirim (login hilang setelah 15 menit).');
   }

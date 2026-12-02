@@ -102,4 +102,48 @@ describe('alertService.evaluateGoal (FR-10/FR-11)', () => {
     assert.deepEqual(prisma.created.map((alert) => alert.type), ['RATE_WEAKENING']);
     assert.match(prisma.created[0].message, /^Rupiah diprediksi melemah 2,04% terhadap AUD dalam 7 hari ke depan\./);
   });
+
+  test('messageWriter: pesan ditulis ulang dengan konteks goal, rekomendasi tetap dari perhitungan', async () => {
+    const prisma = fakePrisma({ spending: [[HIBURAN, 500_000], [KOS, 1_500_000]] });
+    const inputs = [];
+    const messageWriter = {
+      async rewrite(input) {
+        inputs.push(input);
+        return { message: 'Pesan dari LLM', source: 'llm' };
+      },
+    };
+    await createAlertService({ prisma, messageWriter }).evaluateGoal(
+      { ...goal, destinationCountry: 'Australia' },
+      calc({ reasons: ['EXCEEDS_SAVING_CAPACITY'], collectedIdr: '5000000' }),
+      TODAY,
+    );
+
+    assert.equal(prisma.created[0].message, 'Pesan dari LLM');
+    assert.deepEqual(prisma.created[0].budgetRecommendations.create, [{ categoryId: HIBURAN.id, cutAmount: '200000' }]);
+    const [{ type, message, context }] = inputs;
+    assert.equal(type, 'DEFICIT_RISK');
+    assert.match(message, /^Target tabungan harian Rp300\.000 melebihi/);
+    assert.deepEqual(context, {
+      destination: 'Australia',
+      currency: 'AUD',
+      daysRemaining: 100,
+      progressPercent: '16,67',
+      remaining: 'Rp25.000.000',
+      dailyTarget: 'Rp300.000',
+      // Kategori esensial (Sewa/Kos) tidak ikut dikirim sebagai kandidat pemangkasan.
+      nonEssentialSpending: [{ categoryName: 'Hiburan', amount: 'Rp500.000' }],
+      cuts: [{ categoryName: 'Hiburan', amount: 'Rp200.000' }],
+    });
+  });
+
+  test('messageWriter: tanpa collectedIdr, progres tidak dikirim', async () => {
+    const prisma = fakePrisma({ spending: [[HIBURAN, 500_000]] });
+    const inputs = [];
+    const messageWriter = { rewrite: async (input) => (inputs.push(input), { message: input.message, source: 'template' }) };
+    await createAlertService({ prisma, messageWriter }).evaluateGoal(goal, calc({ reasons: ['DEADLINE_PASSED'], requiredAmountIdr: '0' }), TODAY);
+
+    assert.equal(inputs[0].context.progressPercent, undefined);
+    assert.equal(inputs[0].context.destination, null);
+    assert.match(prisma.created[0].message, /^Tenggat target sudah lewat/);
+  });
 });
