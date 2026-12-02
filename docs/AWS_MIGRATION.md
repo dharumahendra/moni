@@ -81,6 +81,8 @@ nano deploy/aws/.env
 
 Isi `API_DOMAIN`, `DATABASE_URL` (endpoint RDS, **tetap `?sslmode=require`**), `CORS_ORIGIN`, dan tiga secret. **Jangan pakai ulang secret Railway.**
 
+Opsional: isi `LLM_API_KEY` (key Gemini dari [Google AI Studio](https://aistudio.google.com/apikey)) supaya pesan Smart Alert ditulis ulang oleh LLM. Kalau dikosongkan, alert tetap dibuat dengan pesan template dan log start menampilkan `warn`.
+
 Catatan `DATABASE_URL`: password dengan karakter `@ : / ? #` harus di-URL-encode (`@` → `%40`).
 
 ## 4. Deploy
