@@ -39,9 +39,24 @@ Vercel → **Add New → Project** → import repo `moni`, lalu atur:
 |---|---|
 | Root Directory | `frontend` |
 | Framework Preset | auto-detect (Vite / Next.js) |
-| Environment Variable | `VITE_API_URL` (atau `NEXT_PUBLIC_API_URL`) = base URL staging di atas |
+| Environment Variable | `NEXT_PUBLIC_API_URL` = `/api/v1` dan `API_PROXY_TARGET` = base URL staging di atas (lihat bagian proxy di bawah) |
 | Settings → Git → Ignored Build Step | "Only build if there are changes in the root directory" — supaya perubahan backend tidak memicu build frontend |
 
 Abaikan tawaran Vercel untuk membuat `vercel.json` dengan `services` backend/ml-service. Backend dan ml-service sudah di-deploy di Railway (lihat [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md)). Vercel hanya untuk frontend.
+
+### Proxy API lewat domain frontend
+
+Kalau frontend (`*.vercel.app`) memanggil backend (`*.up.railway.app`) langsung, cookie refresh token jadi cookie
+pihak ketiga. Safari/iOS dan Chrome incognito memblokirnya, akibatnya user ter-logout setiap kali halaman di-refresh.
+Karena itu di Vercel API dipanggil lewat domain frontend sendiri: `next.config.ts` meneruskan `/api/v1/*` ke
+`API_PROXY_TARGET` (rewrite), sehingga cookie-nya first-party.
+
+- Env Vercel: `NEXT_PUBLIC_API_URL=/api/v1`, `API_PROXY_TARGET=https://backend-staging-27ff6ecf.up.railway.app/api/v1`.
+  Keduanya dibaca saat build, jadi redeploy setelah mengubahnya.
+- Backend menerima request dari server Vercel, jadi ada satu proxy tambahan: `TRUST_PROXY` backend perlu dinaikkan
+  (Railway + Vercel = 2) supaya rate limit per IP tetap memakai IP user, bukan IP Vercel.
+- Dengan proxy, request dari browser tidak lintas domain lagi, jadi CORS tidak diperlukan untuk domain ini.
+
+Tanpa proxy (memanggil backend langsung), atur seperti berikut.
 
 Setelah deploy pertama, kirim domain production Vercel (mis. `https://moni-xxx.vercel.app`) ke Dharu untuk ditambahkan ke `CORS_ORIGIN` backend. Sebelum itu, request dari Vercel akan ditolak browser. Preview deployment (URL acak per commit) tidak masuk whitelist CORS, jadi testing integrasi dilakukan di domain production project.
