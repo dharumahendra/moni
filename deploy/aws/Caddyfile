@@ -1,5 +1,17 @@
-# HTTPS otomatis (Let's Encrypt) untuk API. HTTPS wajib: frontend Vercel (https) tidak boleh
-# memanggil API http, dan cookie refresh token butuh `Secure; SameSite=None`.
+# HTTPS otomatis (Let's Encrypt) untuk API. HTTPS wajib: Vercel meneruskan /api/v1/* ke sini
+# (rewrite di frontend/next.config.ts), dan cookie refresh token butuh `Secure`.
+{
+	servers {
+		# Pertahankan X-Forwarded-For yang dikirim Vercel (berisi IP user) dan tambahkan IP Vercel di
+		# belakangnya, supaya rate limit login/register memakai IP user, bukan IP server Vercel
+		# (pasangannya TRUST_PROXY=2 di docker-compose.yml). Tanpa ini Caddy membuang header itu.
+		# Konsekuensi: pemanggil yang langsung ke domain API (tanpa Vercel) bisa memalsukan IP-nya untuk
+		# rate limit. Diterima karena Vercel tidak punya IP keluar yang tetap untuk di-whitelist, dan
+		# password di-hash argon2. Lihat docs/AWS_MIGRATION.md bagian 7.
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
 {$API_DOMAIN} {
 	encode gzip
 	reverse_proxy backend:3000
