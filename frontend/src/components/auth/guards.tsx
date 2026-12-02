@@ -8,7 +8,7 @@ import { HOME_PATH } from "@/lib/routes";
 
 function FullPageLoader() {
   return (
-    <div className="flex min-h-dvh flex-1 items-center justify-center p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-page p-8">
       <PlaneLoader />
     </div>
   );
