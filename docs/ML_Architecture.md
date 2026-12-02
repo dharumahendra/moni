@@ -80,6 +80,9 @@ Agar *chatbot* tidak halusinasi dan dapat memberikan analisis yang relevan, Back
     > Tugas Anda: Analisis pengeluaran tersebut dan berikan 2 poin rekomendasi pemangkasan yang masuk akal namun tegas, agar user dapat menutupi defisit Rp 500.000 tersebut."
 
 ### 4.4. Alur Kerja (Workflow)
+
+> **Status implementasi:** alur nomor 1 (Smart Alert) sudah ada di `backend/src/services/alertMessageWriter.js`. Penyedianya **Gemini API (Google AI Studio)**, bukan OpenRouter. Endpoint yang dipakai kompatibel OpenAI, jadi OpenRouter tetap bisa dipakai lewat `LLM_BASE_URL`. LLM hanya menulis ulang pesan template, sedangkan angka dan rekomendasi tetap dihitung oleh `spendingAnalysis.js`. Kalau LLM gagal, pesan template yang dipakai. Alur nomor 2 (chatbot interaktif) belum diimplementasikan dan dicatat sebagai pengembangan lanjutan.
+
 1. **Trigger Otomatis:** Ketika AI Forecasting mendeteksi tren kurs memburuk yang menyebabkan target harian tak tercapai, Backend Node.js menyusun *prompt* dan menembak API OpenRouter. Output dari LLM disimpan sebagai notifikasi (`ALERT`) ke pengguna.
 2. **Interaktif (Chatbot):** Saat pengguna membuka *dashboard* dan melakukan *chat*, *prompt history* digabung dengan *financial context* dan dikirim ke OpenRouter, sehingga chatbot dapat menjawab pertanyaan spesifik seperti *"Apa saya masih boleh makan di restoran minggu ini?"*
 
