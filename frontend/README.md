@@ -14,7 +14,7 @@ npm run dev                  # http://localhost:5173 — port ini sudah diizinka
 | `npm run dev` | Dev server di port 5173 (port 3000 dipakai backend) |
 | `npm run build` / `npm start` | Build & jalankan versi production |
 | `npm run lint` | ESLint |
-| `npm run type-check` | Cek tipe TypeScript |
+| `npm run type-check` | Buat tipe route Next (`next typegen`) lalu cek tipe TypeScript |
 | `npm test` | Unit test (Jest + React Testing Library) |
 
 Untuk backend lokal, `.env` di root repo harus berisi `CORS_ORIGIN=http://localhost:5173` (bukan `*`: dengan `*` backend mematikan credentials sehingga cookie refresh token tidak terkirim).
