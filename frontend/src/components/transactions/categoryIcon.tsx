@@ -39,3 +39,11 @@ export function CategoryIcon({ name, ...props }: CategoryIconProps) {
   const Icon = (name && ICONS[name]) || IconCategory;
   return <Icon {...props} />;
 }
+
+/** Warna kotak ikon transaksi: pemasukan biru, esensial lime, non-esensial peach, tanpa kategori abu-abu. */
+export function transactionTone(t: { type: "INCOME" | "EXPENSE"; category: { type: "ESSENTIAL" | "NON_ESSENTIAL" } | null }): string {
+  if (t.type === "INCOME") return "bg-primary-bg text-primary";
+  if (t.category?.type === "ESSENTIAL") return "bg-lime-bg text-lime-fg";
+  if (t.category?.type === "NON_ESSENTIAL") return "bg-peach-bg text-peach-fg";
+  return "bg-neutral-bg text-neutral-fg";
+}
