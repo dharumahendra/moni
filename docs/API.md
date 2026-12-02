@@ -434,6 +434,44 @@ Semua data halaman dashboard dalam **satu request**. Target harian dihitung ulan
 
 Performa: dengan 5.000 transaksi, p50 17 ms dan p95 46 ms di lokal (`npm run bench:dashboard`).
 
+### `GET /goals/:id/burn-down-chart?range=30d|90d|all`
+
+Data seri waktu untuk Burn-Down Forecasting Chart (FR-09). Bentuknya siap dipakai langsung oleh Recharts/Chart.js. `range` membatasi histori garis `actual` (default `90d`); proyeksi selalu sampai `targetDate`.
+
+Semua nilai garis adalah **sisa kebutuhan dana dalam IDR**, berupa rupiah bulat (number).
+
+```json
+{
+  "data": {
+    "burnDownChart": {
+      "series": [
+        { "date": "2026-11-17", "ideal": 5000000, "actual": 5000000, "projected": null },
+        { "date": "2026-12-02", "ideal": 4347826, "actual": 8500000, "projected": 8500000 },
+        { "date": "2026-12-12", "ideal": 3913043, "actual": null, "projected": 6000000 }
+      ],
+      "meta": {
+        "unit": "IDR", "currency": "USD", "targetAmount": "1000.00", "targetDate": "2027-03-12",
+        "startDate": "2026-11-17", "today": "2026-12-02", "range": "90d",
+        "status": "ON_TRACK", "savingCapacityPerDay": "250000.00",
+        "projectedShortfallIdr": 0, "projectedCompletionDate": "2027-01-05", "projectedOnTime": true,
+        "forecast": { "model": null, "fallback": true }
+      }
+    }
+  }
+}
+```
+
+| Garis | Rentang | Arti |
+|---|---|---|
+| `actual` | `startDate` … hari ini | Biaya target dalam rupiah pada kurs hari itu (kurs terakhir yang tersedia dipakai untuk akhir pekan/libur) dikurangi saldo kumulatif (pemasukan − pengeluaran, minimal 0). Nilai hari ini sama dengan `progress.remainingIdr` di dashboard. |
+| `ideal` | `startDate` … `targetDate` | Garis lurus dari `actual` di `startDate` ke 0 di `targetDate`. |
+| `projected` | hari ini … `targetDate` | Sisa hari ini dikurangi `savingCapacityPerDay` per hari. Kalau belum ada pemasukan atau lajunya ≤ 0, garisnya datar. |
+
+- `startDate` adalah tanggal paling awal antara goal dibuat dan transaksi pertama, supaya histori dari CSV ikut terlihat.
+- Di tanggal hari ini `actual` dan `projected` bernilai sama, jadi kedua garis menyambung. Di luar rentangnya, nilai garis `null`; di Recharts pakai `connectNulls={false}`.
+- `projectedOnTime` dihitung murni dari garis proyeksi. `status` adalah status engine FR-07, yang tetap `ON_TRACK` kalau belum ada pemasukan tercatat.
+- `200` · `400` (`range` tidak valid) · `401` · `404` · `409 GOAL_CANCELLED` · `503 RATES_UNAVAILABLE`
+
 ---
 
 ## Smart Alert & Rekomendasi Pemangkasan (FR-10, FR-11) 🔒

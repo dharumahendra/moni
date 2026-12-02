@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { createBurnDownService } from '../services/burnDownService.js';
 import { createDashboardService } from '../services/dashboardService.js';
 import { createGoalService } from '../services/goalService.js';
 import { createSavingCalculationService } from '../services/savingCalculationService.js';
-import { createGoalSchema, listGoalsQuerySchema, updateGoalSchema } from '../validators/goals.js';
+import { burnDownQuerySchema, createGoalSchema, listGoalsQuerySchema, updateGoalSchema } from '../validators/goals.js';
 
 // FR-02: kelola target keberangkatan. Semua endpoint butuh login, dan goal milik user
 // lain dibalas 404 (lihat src/lib/ownership.js).
@@ -12,6 +13,7 @@ export function createGoalRouter({ prisma, config }) {
   const goalService = createGoalService({ prisma });
   const savingCalculationService = createSavingCalculationService({ prisma, config });
   const dashboardService = createDashboardService({ prisma, config, savingCalculation: savingCalculationService });
+  const burnDownService = createBurnDownService({ prisma, config, savingCalculation: savingCalculationService });
 
   router.use(requireAuth({ config }));
 
@@ -41,6 +43,12 @@ export function createGoalRouter({ prisma, config }) {
   router.get('/:id/dashboard', async (req, res) => {
     const dashboard = await dashboardService.getForUser(req.user.id, req.params.id);
     res.json({ data: { dashboard } });
+  });
+
+  // FR-09: seri waktu sisa kebutuhan dana (ideal / actual / projected) untuk burn-down chart.
+  router.get('/:id/burn-down-chart', async (req, res) => {
+    const burnDownChart = await burnDownService.getForUser(req.user.id, req.params.id, burnDownQuerySchema.parse(req.query));
+    res.json({ data: { burnDownChart } });
   });
 
   router.put('/:id', async (req, res) => {

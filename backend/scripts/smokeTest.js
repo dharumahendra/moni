@@ -152,6 +152,14 @@ async function main() {
       return `${calc.status}, ml-service ${calc.forecast.fallback ? 'TIDAK tersedia (fallback)' : 'aktif'}`;
     });
 
+    await check('burn-down chart (3 garis, menyambung di hari ini)', async () => {
+      const { series, meta } = expectStatus(await call('GET', `/goals/${goalId}/burn-down-chart?range=all`, { token }), 200).data.burnDownChart;
+      const today = series.find((p) => p.date === meta.today);
+      assert(today && today.actual !== null && today.actual === today.projected, 'actual & projected tidak bertemu di hari ini');
+      assert(series.at(-1).date === meta.targetDate, `titik terakhir ${series.at(-1).date} ≠ targetDate ${meta.targetDate}`);
+      return `${series.length} titik, selesai diproyeksikan ${meta.projectedCompletionDate ?? 'tidak tercapai'}`;
+    });
+
     await check('forecast langsung dari ml-service', async () => {
       const { data } = expectStatus(await call('GET', '/exchange-rates/forecast?target=JPY&horizon=7', { token }), 200);
       return `${data.predictions.length} hari, MAPE ${data.evaluation.mape}`;
