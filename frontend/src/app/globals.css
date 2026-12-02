@@ -102,6 +102,20 @@
   }
 }
 
+/* Layar memuat baru terlihat setelah 300 ms, supaya cek sesi yang cepat tidak menimbulkan kedipan. */
+.plane-loader-delay {
+  animation: plane-loader-appear 0.2s ease-out 0.3s both;
+}
+
+@keyframes plane-loader-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Indikator memuat (components/ui/PlaneLoader): pesawat terbang ke kanan mengisi bar, lalu memudar dan mengulang. */
 @media (prefers-reduced-motion: no-preference) {
   .plane-loader-fill {
