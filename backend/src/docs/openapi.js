@@ -242,6 +242,46 @@ const schemas = {
       recommendations: { type: 'array', items: ref('Recommendation') },
     },
   },
+  BurnDownChart: {
+    type: 'object',
+    description:
+      'Semua nilai = sisa kebutuhan dana dalam IDR (rupiah bulat, number). `actual` terisi s.d. hari ini, `projected` dari hari ini s.d. targetDate (keduanya bertemu di hari ini), `ideal` garis lurus dari actual(startDate) ke 0 di targetDate.',
+    properties: {
+      series: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            date: date('2026-12-02'),
+            ideal: nullable({ type: 'number', example: 4347826 }),
+            actual: nullable({ type: 'number', example: 8500000 }),
+            projected: nullable({ type: 'number', example: 8500000 }),
+          },
+        },
+      },
+      meta: {
+        type: 'object',
+        properties: {
+          unit: { type: 'string', enum: ['IDR'] },
+          currency: { type: 'string', enum: SUPPORTED_CURRENCIES },
+          targetAmount: money('1000.00', 'Dalam mata uang tujuan'),
+          targetDate: date('2027-03-12'),
+          startDate: { ...date('2026-11-17'), description: 'Paling awal antara goal dibuat dan transaksi pertama' },
+          today: date('2026-12-02'),
+          range: { type: 'string', enum: ['30d', '90d', 'all'] },
+          status: { type: 'string', enum: ['ON_TRACK', 'AT_RISK', 'DEFICIT'], description: 'Status engine FR-07 (sama dengan dashboard)' },
+          savingCapacityPerDay: nullable(money('250000.00')),
+          projectedShortfallIdr: { type: 'number', description: 'Sisa yang diproyeksikan belum terkumpul di targetDate; 0 = tercapai' },
+          projectedCompletionDate: nullable({ ...date('2027-01-05'), description: 'null = tidak tercapai dengan laju sekarang (atau > 10 tahun)' }),
+          projectedOnTime: { type: 'boolean' },
+          forecast: {
+            type: 'object',
+            properties: { model: nullable({ type: 'string' }), fallback: { type: 'boolean' } },
+          },
+        },
+      },
+    },
+  },
   Dashboard: {
     type: 'object',
     description: 'Kalau `warnings` berisi `GOAL_CANCELLED`/`RATES_UNAVAILABLE`, field kalkulasi bernilai null',
@@ -463,6 +503,23 @@ const paths = {
       summary: 'Semua data dashboard dalam satu request (FR-08)',
       ...secured,
       responses: { 200: ok('Dashboard', { dashboard: ref('Dashboard') }), 401: err[401], 404: err[404] },
+    },
+  },
+  '/goals/{id}/burn-down-chart': {
+    parameters: [idParam('goal')],
+    get: {
+      tags: ['Goals'],
+      summary: 'Seri waktu burn-down chart: ideal / actual / projected (FR-09)',
+      ...secured,
+      parameters: [query('range', { type: 'string', enum: ['30d', '90d', 'all'], default: '90d' }, 'Rentang histori `actual`; proyeksi selalu sampai targetDate')],
+      responses: {
+        200: ok('Data chart', { burnDownChart: ref('BurnDownChart') }),
+        400: err[400],
+        401: err[401],
+        404: err[404],
+        409: errorResponse('Goal sudah dibatalkan', ['GOAL_CANCELLED']),
+        503: errorResponse('Belum ada data kurs untuk mata uang goal', ['RATES_UNAVAILABLE']),
+      },
     },
   },
 

@@ -127,7 +127,7 @@ cd backend
 SMOKE_API_URL=https://<API_DOMAIN>/api/v1 SMOKE_FRONTEND_ORIGIN=https://moni-tor.vercel.app DEMO_PASSWORD=<password demo> npm run smoke
 ```
 
-Harus 16/16 lulus.
+Semua cek harus lulus (17 cek dengan `DEMO_PASSWORD`, 16 tanpa).
 
 ## 7. Pindahkan frontend
 

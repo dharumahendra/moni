@@ -350,6 +350,6 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - [x] **M9.1** AI service ter-container, ter-deploy, dipanggil backend, ada fallback
 - [x] **M9.2** Target harian terhitung & tersimpan per hari, 12+ unit test hijau
 - [x] **M10.1** `GET /goals/:id/dashboard` satu request, < 500 ms — *benchmark lokal: 5.000 transaksi p50 17 ms / p95 46 ms, 50.000 transaksi p50 49 ms (`npm run bench:dashboard`)*
-- [ ] **M10.2** Burn-down chart 3 garis, format disetujui FE
-- [x] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau — *`test/integration/fullFlow.test.js`; burn-down chart ditambahkan ke test ini setelah M10.2*
+- [x] **M10.2** Burn-down chart 3 garis — *`GET /goals/:id/burn-down-chart` mengikuti format di 10.2 (`series[{date, ideal, actual, projected}]` + `meta`), terdokumentasi di `docs/API.md` dan Swagger; integration test `burnDown.test.js` + ikut dicek di `fullFlow.test.js`. Tinggal konfirmasi format dari Razaqi saat membuat komponen chart.*
+- [x] **M11.1** Alert + rekomendasi pemangkasan otomatis, integration test alur penuh hijau — *`test/integration/fullFlow.test.js`, termasuk burn-down chart*
 - [ ] **M11.2** Production live, Swagger terbit, dokumentasi & runbook selesai — *security pass selesai (helmet, rate limit endpoint tulis, cron secret, audit; lihat `docs/DEPLOYMENT.md`); Swagger UI di `/api/docs` selesai (dijaga test agar selalu sinkron dengan route); akun demo UAT selesai; coverage gate di CI selesai; tinggal production*

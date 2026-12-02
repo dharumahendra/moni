@@ -103,10 +103,10 @@ curl https://<STAGING_URL>/api/v1/health/ready  # {"status":"ready","database":"
 
 ### 3.4 Smoke test environment yang ter-deploy
 
-`npm run smoke` menguji environment sungguhan dari ujung ke ujung lewat API publik. Isinya 16 cek:
+`npm run smoke` menguji environment sungguhan dari ujung ke ujung lewat API publik. Isinya 17 cek (16 kalau `DEMO_PASSWORD` tidak diisi):
 - health, kesegaran kurs, header keamanan, CORS, Swagger
 - register/login (cookie `Secure`), goal, transaksi, upload CSV
-- kalkulasi + dashboard (termasuk ml-service), forecast, alert, kategori, rate limit
+- kalkulasi + dashboard (termasuk ml-service), burn-down chart, forecast, alert, kategori, rate limit
 - bersih-bersih
 
 User uji dihapus lagi di akhir, jadi **aman untuk production**.

@@ -182,6 +182,16 @@ describe('Alur penuh sistem → Smart Alert (FR-10/FR-11) dengan PostgreSQL', { 
     assert.equal(dashboard.progress.collectedIdr, '3214000.00');
     assert.equal(dashboard.activeAlerts.length, 3);
 
+    // 6b. Burn-down chart (FR-09) menyambung dengan dashboard: actual hari ini = sisa di dashboard,
+    // dan proyeksi DEFICIT tidak menyentuh 0 sebelum tenggat.
+    const chart = (await api('get', `/goals/${goal.id}/burn-down-chart?range=all`)).body.data.burnDownChart;
+    const todayPoint = chart.series.find((p) => p.date === today);
+    assert.equal(todayPoint.actual, Math.round(Number(dashboard.progress.remainingIdr)));
+    assert.equal(todayPoint.projected, todayPoint.actual);
+    assert.equal(chart.meta.status, 'DEFICIT');
+    assert.equal(chart.meta.projectedOnTime, false);
+    assert.ok(chart.meta.projectedShortfallIdr > 0);
+
     // 7. Isolasi user & tandai dibaca.
     assert.equal((await api('get', '/alerts', other)).body.meta.total, 0);
     assert.equal((await api('get', `/alerts/${byType.RATE_WEAKENING.id}/recommendations`, other)).status, 404);

@@ -31,6 +31,13 @@ export const updateGoalSchema = z
   .partial()
   .refine((input) => Object.keys(input).length > 0, 'Kirim minimal satu field yang ingin diubah');
 
+export const BURN_DOWN_RANGES = ['30d', '90d', 'all'];
+
+// Rentang histori (garis actual) yang ditampilkan; proyeksi ke depan selalu sampai targetDate.
+export const burnDownQuerySchema = z.object({
+  range: z.enum(BURN_DOWN_RANGES, { error: `range harus salah satu dari: ${BURN_DOWN_RANGES.join(', ')}` }).default('90d'),
+});
+
 export const listGoalsQuerySchema = z.object({
   status: z.string().trim().toUpperCase().pipe(z.enum(GOAL_STATUSES)).optional(),
 });
