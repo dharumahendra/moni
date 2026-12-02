@@ -280,6 +280,7 @@ Ini **inti produk** dan modul paling rawan bug bersama parser CSV. Kerjakan deng
 - **Anti-spam:** maksimal satu alert per goal per tipe per hari (cek sebelum insert). Tanpa ini, cron harian akan membanjiri user.
 - `GET /alerts` (pagination, filter `?isRead=false`), `PATCH /alerts/:id/read`, `GET /alerts/:id/recommendations`.
 - Opsional (kalau waktu cukup, koordinasi dengan Zakiy): perkaya `message` lewat OpenRouter LLM sesuai `docs/ML_Architecture.md` — **dengan syarat** ada fallback ke pesan template kalau API LLM gagal/timeout, dan API key hanya di secrets.
+  - ✅ Selesai: `src/services/alertMessageWriter.js`, aktif kalau `LLM_API_KEY` diset. Default memakai Gemini API (Google AI Studio) lewat endpoint yang kompatibel OpenAI, bukan OpenRouter. Ada fallback ke template dan validasi nominal rupiah di jawaban LLM (lihat `docs/API.md` bagian Smart Alert).
 
 **Integrasi:** dipicu dari pipeline cron (M8.2) setelah kalkulasi (M9.2), memakai kategori (M7.1) dan transaksi termasuk hasil CSV (M7.2), dan tampil di dashboard (M10.1) — tutup dengan **integration test alur penuh sistem**: register → login → buat goal → upload CSV + transaksi manual → trigger cron (kurs di-mock melemah) → kalkulasi ulang → alert & rekomendasi muncul → dashboard & burn-down chart menampilkannya. Satu test ini adalah bukti terkuat bahwa semua fitur terintegrasi.
 
