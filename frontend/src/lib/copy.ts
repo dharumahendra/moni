@@ -304,6 +304,22 @@ export const copy = {
   },
   profile: {
     logout: "Keluar",
+    memberSince: (month: string) => `Anggota sejak ${month}`,
+    historyTitle: "Riwayat unggahan CSV",
+    uploadNew: "Unggah baru",
+    linksLabel: "Menu lainnya",
+    deleteTitle: "Hapus akun",
+    deleteBody: "Semua target dan transaksimu dihapus permanen dan tidak bisa dikembalikan.",
+    deleteBodyShort: "Semua target dan transaksimu dihapus permanen.",
+    deleteOpen: "Hapus akun",
+    deleteDialogTitle: "Hapus akun secara permanen?",
+    deleteDialogBody:
+      "Semua target, transaksi, unggahan CSV, dan peringatanmu ikut terhapus. Tindakan ini tidak bisa dibatalkan. Masukkan password untuk melanjutkan.",
+    password: "Password",
+    passwordRequired: "Password wajib diisi untuk menghapus akun",
+    deleteConfirm: "Hapus akun permanen",
+    deleteCancel: "Batal",
+    deleting: "Menghapus…",
   },
   dashboard: {
     loadError: "Dashboard gagal dimuat.",

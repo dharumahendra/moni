@@ -17,7 +17,18 @@ const statusTone: Record<CsvUploadStatus, BadgeTone> = {
 };
 
 /** Riwayat unggahan CSV + hapus file beserta transaksinya (`DELETE /csv-uploads/:id`). */
-export function CsvHistory({ className, showSubtitle = true }: { className?: string; showSubtitle?: boolean }) {
+export function CsvHistory({
+  className,
+  title = copy.upload.historyTitle,
+  action,
+  showSubtitle = true,
+}: {
+  className?: string;
+  title?: string;
+  /** Tautan di kanan judul, mis. "Unggah baru" di Profil. */
+  action?: React.ReactNode;
+  showSubtitle?: boolean;
+}) {
   const t = copy.upload;
   const uploads = useCsvUploads();
   const deleteUpload = useDeleteCsvUpload();
@@ -30,9 +41,12 @@ export function CsvHistory({ className, showSubtitle = true }: { className?: str
 
   return (
     <section aria-labelledby="csv-history-title" className={cn("rounded-2xl border border-line bg-surface p-5 md:p-6", className)}>
-      <h2 id="csv-history-title" className="text-[15px] font-bold md:text-[16px]">
-        {t.historyTitle}
-      </h2>
+      <div className="flex items-center gap-3">
+        <h2 id="csv-history-title" className="flex-1 text-[15px] font-bold md:text-[16px]">
+          {title}
+        </h2>
+        {action}
+      </div>
       {showSubtitle && <p className="mt-0.5 text-caption font-medium text-muted max-md:hidden">{t.historySubtitle}</p>}
 
       <div className="mt-3 border-t border-line">
