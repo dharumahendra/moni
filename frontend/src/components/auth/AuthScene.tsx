@@ -6,6 +6,9 @@ import { PIN, PLANE_BODY, PLANE_COCKPIT, PLANE_WINDOWS } from "./sceneShapes";
  * cincin pin berdenyut) ada di globals.css dan mati saat prefers-reduced-motion.
  */
 
+// Jalur dimulai tepat di depan hidung pesawat dan searah dengan pesawat (rotate 62° = arah -28°), supaya garisnya
+// terlihat keluar dari pesawat. Hidung desktop ≈ (235, 701), mobile ≈ (92.6, 761).
+
 type Contrail = { d: string; from: [number, number]; to: [number, number] };
 
 type Scene = {
@@ -34,7 +37,7 @@ function contrail(x: number, y: number, dx: number, dy: number, d: string): Cont
 const desktop: Scene = {
   id: "d",
   viewBox: "0 0 1440 900",
-  route: "M176 762c124-62 64-162 204-202 140-40 220 80 340-40 120-120 260-50 340-180 60-100 130-110 192-156",
+  route: "M240 698c53-28 0-98 140-138 140-40 220 80 340-40 120-120 260-50 340-180 60-100 130-110 192-156",
   routeWidth: 2.5,
   dash: "10 10",
   contrails: {
