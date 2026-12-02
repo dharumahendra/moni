@@ -30,6 +30,11 @@ export function checkConfig(config) {
   if (!config.exchangeRate.internalCronSecret) {
     warnings.push('INTERNAL_CRON_SECRET tidak diset: endpoint /internal/cron/* ditutup (503). Cron terjadwal di dalam proses tetap jalan.');
   }
+  if (/[?&]sslmode=/.test(config.databaseUrl ?? '') && !config.databaseSslCaFile) {
+    warnings.push(
+      'DATABASE_URL memakai sslmode tapi DATABASE_SSL_CA_FILE kosong: pg memverifikasi sertifikat dengan CA sistem, yang menolak sertifikat Amazon RDS (/health/ready akan 503). Set ke CA bundle RDS.',
+    );
+  }
   if (config.corsOrigin !== '*' && config.auth.cookieSameSite !== 'none' && !isSameSiteAsBackend(config.corsOrigin)) {
     warnings.push('AUTH_COOKIE_SAMESITE bukan "none" padahal frontend beda domain: cookie refresh token tidak akan terkirim (login hilang setelah 15 menit).');
   }

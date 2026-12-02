@@ -6,6 +6,8 @@ export const config = {
   env: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 3000),
   databaseUrl: process.env.DATABASE_URL,
+  // CA untuk memverifikasi sertifikat database (Amazon RDS), lihat src/db.js.
+  databaseSslCaFile: process.env.DATABASE_SSL_CA_FILE || undefined,
   // Pisahkan beberapa origin dengan koma, misalnya: https://app.contoh.com,http://localhost:5173
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   // Jumlah reverse proxy di depan backend (0 di lokal, biasanya 1 di hosting cloud).

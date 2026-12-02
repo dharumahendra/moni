@@ -14,7 +14,7 @@ if (errors.length > 0) {
   throw new Error(`Konfigurasi tidak valid:\n- ${errors.join('\n- ')}`);
 }
 
-const db = createDb(config.databaseUrl);
+const db = createDb(config.databaseUrl, { sslCaFile: config.databaseSslCaFile });
 const app = createApp({ db, prisma, config, corsOrigin: config.corsOrigin });
 
 const server = app.listen(config.port, () => {
