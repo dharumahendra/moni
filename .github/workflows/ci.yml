@@ -124,6 +124,22 @@ jobs:
           JWT_REFRESH_SECRET=ci-refresh-secret-dummy-minimal-32-karakter
           EOF
 
+      # Compose deploy AWS (EC2) tidak dijalankan di CI (butuh RDS + domain), tapi
+      # sintaks, variabel wajib, dan path build-nya divalidasi agar deploy tidak rusak diam-diam.
+      - name: Validasi compose deploy AWS
+        run: |
+          cat > deploy/aws/.env <<'EOF'
+          API_DOMAIN=127-0-0-1.sslip.io
+          DATABASE_URL=postgres://u:p@db.example.com:5432/d?sslmode=require
+          CORS_ORIGIN=https://example.com
+          JWT_SECRET=x
+          JWT_REFRESH_SECRET=y
+          INTERNAL_CRON_SECRET=z
+          EOF
+          docker compose -f deploy/aws/docker-compose.yml --env-file deploy/aws/.env config --quiet
+          bash -n deploy/aws/deploy.sh
+          rm deploy/aws/.env
+
       - name: Build image dan jalankan backend + ml-service + database
         run: docker compose up -d --build --wait --wait-timeout 180
 
