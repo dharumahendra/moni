@@ -126,7 +126,7 @@ Kontrak lengkap (body, response, kode error) ada di [`docs/API.md`](docs/API.md)
 | POST | `/api/v1/transactions/upload-csv` | Upload mutasi rekening CSV (FR-04): parsing, auto-kategori, lewati baris rusak & duplikat. Butuh login |
 | GET | `/api/v1/csv-uploads` | Riwayat upload CSV. Butuh login |
 | DELETE | `/api/v1/csv-uploads/:id` | Hapus upload beserta transaksi CSV-nya (transaksi manual aman). Butuh login |
-| GET | `/api/v1/alerts` | Smart Alert milik user (filter `isRead`, `goalId`, pagination), dibuat otomatis oleh cron harian (FR-10). Butuh login |
+| GET | `/api/v1/alerts` | Smart Alert milik user (filter `isRead`, `goalId`, pagination), dibuat otomatis oleh cron harian (FR-10). Pesannya ditulis ulang oleh LLM (Gemini) kalau `LLM_API_KEY` diset. Butuh login |
 | PATCH | `/api/v1/alerts/:id/read` | Tandai alert sudah dibaca. Butuh login |
 | GET | `/api/v1/alerts/:id/recommendations` | Rekomendasi pemangkasan kategori non-esensial per bulan (FR-11). Butuh login |
 | GET | `/api/v1/exchange-rates/latest` | Kurs terbaru per pasangan mata uang yang sudah ditarik cron job |
