@@ -1,0 +1,70 @@
+name: Frontend CI
+
+# Workflow terpisah dari ci.yml (backend/ml-service) supaya hanya jalan kalau frontend berubah.
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - frontend/**
+      - .github/workflows/frontend-ci.yml
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - frontend/**
+      - .github/workflows/frontend-ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend Lint, Type-check, Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependency
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # `next typegen` membuat tipe route (LayoutProps, PageProps) yang dibutuhkan tsc.
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit test (dengan coverage)
+        run: npm run test:coverage -- --maxWorkers=2
+
+      - name: Upload laporan coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-frontend
+          path: frontend/coverage/lcov.info
+          if-no-files-found: warn
+
+      # Build production dengan konfigurasi seperti Vercel (API lewat proxy same-origin).
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_PROXY_TARGET: https://example.invalid/api/v1
