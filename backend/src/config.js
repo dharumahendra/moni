@@ -73,4 +73,17 @@ export const config = {
     // Berapa hari histori yang dikirim ke ml-service per permintaan forecast.
     historyDays: Number(process.env.FORECAST_HISTORY_DAYS || 180),
   },
+
+  // FR-10: pesan Smart Alert ditulis ulang oleh LLM (docs/ML_Architecture.md §4) lewat endpoint Chat
+  // Completions yang kompatibel OpenAI. Default: Gemini API (key dari Google AI Studio). Opsional: tanpa
+  // LLM_API_KEY alert tetap dibuat dengan pesan template.
+  llm: {
+    apiKey: process.env.LLM_API_KEY || undefined,
+    // Untuk OpenRouter: https://openrouter.ai/api/v1 (dan LLM_MODEL mis. google/gemini-2.5-flash).
+    baseUrl: process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+    timeoutMs: Number(process.env.LLM_TIMEOUT_MS || 15_000),
+    // reasoning_effort yang dikirim. "default" = tidak dikirim (untuk model/penyedia yang menolaknya).
+    reasoningEffort: process.env.LLM_REASONING_EFFORT || 'none',
+  },
 };
