@@ -111,9 +111,16 @@ export const copy = {
     loadError: "Transaksi gagal dimuat.",
   },
   transactionForm: {
+    preview: {
+      label: "Pratinjau",
+      untitled: "Tanpa deskripsi",
+      category: "Kategori",
+      kind: "Jenis",
+      date: "Tanggal",
+    },
     typeLabel: "Jenis transaksi",
-    amount: "nominal",
-    categoryLabel: "Pilih kategori",
+    amount: "Nominal",
+    categoryLabel: "Kategori",
     noCategory: "Tanpa kategori",
     categoriesError: "Kategori gagal dimuat.",
     description: "Deskripsi (opsional)",

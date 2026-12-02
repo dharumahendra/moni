@@ -36,7 +36,7 @@ describe("EditTransaction", () => {
   it("terisi dari data; hanya field yang berubah yang dikirim", async () => {
     const calls = serve(detail(), () => detail({ categoryId: "c-hibur" }));
     renderWithProviders(<EditTransaction />);
-    expect(await screen.findByLabelText("nominal")).toHaveValue("35.000");
+    expect(await screen.findByLabelText("Nominal")).toHaveValue("35.000");
     expect(await screen.findByRole("radio", { name: "Kopi/Snack" })).toBeChecked();
 
     await userEvent.click(screen.getByRole("radio", { name: "Hiburan" }));
@@ -51,7 +51,7 @@ describe("EditTransaction", () => {
     renderWithProviders(<EditTransaction />);
     expect(await screen.findByText(/hanya kategori dan deskripsi yang bisa diubah/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Pemasukan" })).toBeDisabled();
-    expect(screen.getByLabelText("nominal")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Nominal")).toHaveAttribute("readonly");
     expect(screen.getByLabelText("Tanggal")).toHaveAttribute("readonly");
     expect(await screen.findByRole("radio", { name: "Hiburan" })).toBeEnabled();
   });
