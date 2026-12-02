@@ -128,8 +128,9 @@
   from {
     transform: translate(0, 0);
   }
+  /* Maju-mundur searah hidung pesawat (-28°), jadi tetap segaris dengan jalur. */
   to {
-    transform: translate(6px, -8px);
+    transform: translate(5px, -2.7px);
   }
 }
 
