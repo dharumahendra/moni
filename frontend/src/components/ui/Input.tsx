@@ -24,7 +24,7 @@ export function Input({ label, hint, error, prefix, suffix, leadingIcon, id, cla
       id={inputId}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(inputId, error, hint)}
-      className={cn(controlClass(error), prefix && "rounded-l-none", suffix && "pr-11", leadingIcon && "pl-10", className)}
+      className={cn(controlClass(error), suffix && "pr-11", leadingIcon && "pl-10", className, prefix && "rounded-l-none")}
       {...props}
     />
   );
@@ -49,7 +49,7 @@ export function Input({ label, hint, error, prefix, suffix, leadingIcon, id, cla
         <div className="flex">
           <span
             className={cn(
-              "flex items-center rounded-l-lg border border-r-0 bg-page px-3 text-caption font-semibold whitespace-nowrap text-muted",
+              "flex items-center rounded-l-xl border border-r-0 bg-page px-3 text-caption font-semibold whitespace-nowrap text-muted",
               error ? "border-alert" : "border-line",
             )}
           >

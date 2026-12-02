@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconCheck } from "@tabler/icons-react";
+import { IconArrowRight, IconCheck } from "@tabler/icons-react";
 import { FormError } from "@/components/auth/FormError";
 import { Button, Input, Select, buttonClass } from "@/components/ui";
 import { useLatestRates } from "@/hooks/useExchangeRates";
@@ -38,6 +38,13 @@ type GoalWizardProps = {
   /** Mode ubah: semua langkah sudah terisi, jadi bisa lompat ke langkah mana saja. */
   allStepsReachable?: boolean;
 };
+
+/** Desktop: satu kartu (tiket 340px + form). Mobile: tiket dan form jadi dua kartu bertumpuk. */
+export const wizardFrame =
+  "relative grid max-w-[1116px] gap-4 md:min-h-[500px] md:grid-cols-[340px_minmax(0,1fr)] md:gap-0 md:rounded-2xl md:border md:border-line md:bg-surface";
+
+const fieldClass = "h-[46px] rounded-xl";
+const ghostAction = "h-[42px] rounded-xl px-2 font-bold md:px-4";
 
 const EMPTY: GoalFormInput = { destinationCountry: "", targetCurrency: "" as GoalFormInput["targetCurrency"], targetDate: "", targetAmount: "" };
 
@@ -117,22 +124,26 @@ export function GoalWizard({
   }
 
   return (
-    <div className="grid max-w-4xl overflow-hidden rounded-xl border border-line bg-surface md:min-h-100 md:grid-cols-[280px_minmax(0,1fr)]">
+    <div className={wizardFrame}>
       <GoalTicket country={country?.trim() ?? ""} currency={currency ?? ""} date={date ?? ""} amount={validAmount} estimateIdr={idr} />
+      {/* Lubang sobekan di sambungan tiket dan form (desktop). */}
+      <span aria-hidden className="absolute -top-2 left-[332px] size-4 rounded-full bg-page max-md:hidden" />
+      <span aria-hidden className="absolute -bottom-2 left-[332px] size-4 rounded-full bg-page max-md:hidden" />
 
       <form
         noValidate
         onSubmit={onFormSubmit}
-        className="flex min-w-0 flex-col p-5 md:p-7"
+        className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 md:gap-7 md:rounded-none md:border-0 md:p-8"
       >
         <Stepper step={step} reached={reached} onGoTo={goTo} />
 
         <div key={step} className={cn("flex flex-1 flex-col motion-safe:animate-step-next", direction === "back" && "motion-safe:animate-step-back")}>
-          <h2 ref={stepHeading} tabIndex={-1} className="mt-4 mb-4 text-[19px] leading-snug font-extrabold outline-none md:text-[22px]">
+          <h2 ref={stepHeading} tabIndex={-1} className="text-[18px] leading-snug font-extrabold outline-none md:text-[20px]">
             {copy.goalForm.questions[step]}
           </h2>
+          <p className="mt-1 text-caption font-medium text-muted md:text-[13px]">{copy.goalForm.hints[step]}</p>
 
-          <div className="flex flex-col gap-4">
+          <div className="mt-5 flex flex-col gap-4 md:mt-7">
             {step === 0 && (
               <>
                 <Input
@@ -140,12 +151,14 @@ export function GoalWizard({
                   placeholder={copy.goalForm.countryPlaceholder}
                   autoComplete="country-name"
                   maxLength={100}
+                  className={fieldClass}
                   error={errors.destinationCountry?.message}
                   {...register("destinationCountry")}
                 />
                 <Select
                   label={copy.goalForm.currency}
                   hint={copy.goalForm.currencyHint}
+                  className={fieldClass}
                   error={errors.targetCurrency?.message}
                   {...register("targetCurrency")}
                 >
@@ -166,6 +179,7 @@ export function GoalWizard({
                 type="date"
                 label={copy.goalForm.date}
                 hint={copy.goalForm.dateHint}
+                className={fieldClass}
                 min={addDays(todayWIB(), 1)}
                 error={errors.targetDate?.message}
                 {...register("targetDate")}
@@ -180,6 +194,7 @@ export function GoalWizard({
                   <Input
                     label={copy.goalForm.amount}
                     prefix={currency}
+                    className={fieldClass}
                     inputMode="decimal"
                     autoComplete="off"
                     placeholder="0"
@@ -199,18 +214,25 @@ export function GoalWizard({
 
         <FormError message={formError} />
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex items-center justify-between gap-2">
           {step === 0 ? (
-            <Link href={cancelHref} onClick={onCancel} className={buttonClass({ variant: "secondary" })}>
+            <Link href={cancelHref} onClick={onCancel} className={buttonClass({ variant: "ghost", className: ghostAction })}>
               {copy.goalForm.cancel}
             </Link>
           ) : (
-            <Button variant="secondary" onClick={() => goTo(step - 1)} disabled={isSubmitting}>
+            <Button variant="ghost" className={ghostAction} onClick={() => goTo(step - 1)} disabled={isSubmitting}>
               {copy.goalForm.back}
             </Button>
           )}
-          <Button type="submit" loading={isSubmitting} loadingLabel={copy.goalForm.saving}>
-            {step < LAST ? copy.goalForm.next : submitLabel}
+          <Button type="submit" loading={isSubmitting} loadingLabel={copy.goalForm.saving} className="h-11 gap-2 rounded-xl px-[22px] font-bold">
+            {step < LAST ? (
+              <>
+                {copy.goalForm.next}
+                <IconArrowRight size={16} aria-hidden />
+              </>
+            ) : (
+              submitLabel
+            )}
           </Button>
         </div>
       </form>
@@ -218,28 +240,40 @@ export function GoalWizard({
   );
 }
 
-/** Titik bernomor + garis progres. Langkah yang sudah dilewati bisa diklik untuk kembali. */
+/** Lingkaran bernomor + nama langkah + garis. Langkah yang sudah dilewati bisa diklik untuk kembali. */
 function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onGoTo: (step: number) => void }) {
   return (
     <div>
-      <ol aria-label={copy.goalForm.stepsLabel} className="flex items-center gap-2">
+      <ol aria-label={copy.goalForm.stepsLabel} className="flex items-center gap-2 md:gap-2.5">
         {STEPS.map((_, index) => {
           const done = index < step;
           const current = index === step;
           const active = index <= step;
           const clickable = !current && index <= reached;
+          const name = copy.goalForm.stepNames[index];
           const dot = (
-            <span
-              className={cn(
-                "flex size-7 items-center justify-center rounded-full text-caption font-bold transition-colors",
-                active ? "bg-primary text-white" : "bg-neutral-bg text-muted",
-              )}
-            >
-              {done ? <IconCheck size={14} stroke={3} aria-hidden /> : index + 1}
+            <span className="flex items-center gap-1.5 md:gap-2">
+              <span
+                className={cn(
+                  "flex size-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold transition-colors md:size-[30px] md:text-[13px]",
+                  active ? "bg-primary text-white" : "bg-neutral-bg text-muted",
+                )}
+              >
+                {done ? <IconCheck size={14} stroke={3} aria-hidden /> : index + 1}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "text-[12px] md:text-[13px]",
+                  current ? "font-bold text-ink" : "font-semibold text-muted max-md:hidden",
+                )}
+              >
+                {name}
+              </span>
             </span>
           );
           return (
-            <li key={index} aria-current={current ? "step" : undefined} className="flex flex-1 items-center gap-2 last:flex-none">
+            <li key={index} aria-current={current ? "step" : undefined} className="flex flex-1 items-center gap-2 last:flex-none md:gap-2.5">
               {clickable ? (
                 <button
                   type="button"
@@ -250,7 +284,7 @@ function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onG
                   {dot}
                 </button>
               ) : (
-                <span aria-label={copy.goalForm.stepOf(index + 1, STEPS.length)}>{dot}</span>
+                <span aria-label={`${name}, ${copy.goalForm.stepOf(index + 1, STEPS.length)}`}>{dot}</span>
               )}
               {index < LAST && (
                 <span aria-hidden className={cn("h-0.5 flex-1 rounded-full transition-colors", index < step ? "bg-primary" : "bg-line")} />
@@ -259,7 +293,7 @@ function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onG
           );
         })}
       </ol>
-      <p className="mt-2 text-caption text-muted">{copy.goalForm.stepOf(step + 1, STEPS.length)}</p>
+      <p className="sr-only">{copy.goalForm.stepOf(step + 1, STEPS.length)}</p>
     </div>
   );
 }
