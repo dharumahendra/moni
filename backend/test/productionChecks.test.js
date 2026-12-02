@@ -9,6 +9,7 @@ const production = (overrides = {}) => ({
   trustProxy: 1,
   auth: { jwtSecret: strong('a'), jwtRefreshSecret: strong('b'), cookieSameSite: 'none' },
   exchangeRate: { internalCronSecret: strong('c') },
+  llm: { apiKey: 'sk-or-test' },
   ...overrides,
 });
 
@@ -51,5 +52,13 @@ describe('checkConfig: validasi konfigurasi saat start', () => {
     assert.match(warnings.join(), /TRUST_PROXY/);
     assert.match(warnings.join(), /INTERNAL_CRON_SECRET/);
     assert.match(sameSite.warnings.join(), /AUTH_COOKIE_SAMESITE/);
+  });
+
+  test('production: LLM_API_KEY kosong → warning, alert tetap jalan dengan template', () => {
+    const { errors, warnings } = checkConfig(production({ llm: { apiKey: undefined } }));
+
+    assert.deepEqual(errors, []);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /LLM_API_KEY/);
   });
 });
