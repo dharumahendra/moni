@@ -1,0 +1,108 @@
+import { screen, within } from "@testing-library/react";
+import { DashboardView } from "../DashboardView";
+import { tokenStore } from "@/lib/api";
+import { errorBody, goalFixture, mockApi, sessionBody, transactionPage } from "@/test/mockAdapter";
+import { renderWithProviders } from "@/test/renderWithProviders";
+
+jest.mock("next/navigation", () => ({ useRouter: () => ({ replace: jest.fn(), push: jest.fn(), prefetch: jest.fn() }) }));
+
+const goal = goalFixture();
+
+const dashboard = (overrides: Record<string, unknown> = {}) => ({
+  goal,
+  status: "ON_TRACK",
+  reasons: [],
+  progress: { collectedIdr: "5000000.00", targetIdr: "250005000.00", remainingIdr: "245005000.00", percentage: 2 },
+  dailyTarget: "1200000.00",
+  daysRemaining: 211,
+  savingCapacityPerDay: "150000.00",
+  latestRate: { currency: "AUD", date: "2026-11-30", rate: "0.0001", idrPerUnit: "10000", staleDays: 0 },
+  ratePrediction: { rate: "0.0001", idrPerUnit: "10100", changePercent: 1, horizonDays: 7, model: "prophet", mape: 1.2, fallback: false },
+  recentTransactions: [],
+  activeAlerts: [],
+  warnings: [],
+  ...overrides,
+});
+
+function serve(dashboardResponse: { status: number; data?: unknown }, goals: unknown[] = [goal]) {
+  return mockApi((config) => {
+    if (config.url === "/auth/refresh") return { status: 200, data: sessionBody() };
+    if (config.url === "/goals") return { status: 200, data: { data: { goals }, meta: { page: 1, perPage: 100, total: goals.length } } };
+    if (config.url === "/goals/g1/dashboard") return dashboardResponse;
+    if (config.url === "/transactions") return { status: 200, data: transactionPage([]) };
+    return { status: 404, data: errorBody("NOT_FOUND", "x") };
+  });
+}
+
+const hero = () => within(screen.getByRole("region", { name: "Target utama: Australia" }));
+
+beforeEach(() => tokenStore.set(null));
+
+describe("DashboardView (state §6.9)", () => {
+  it("normal: progres, kemampuan menabung, tanpa catatan kurs", async () => {
+    serve({ status: 200, data: { data: { dashboard: dashboard() } } });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByRole("region", { name: "Target utama: Australia" })).toBeInTheDocument();
+    expect(hero().getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.getByText("Kemampuan menabungmu Rp 150.000/hari")).toBeInTheDocument();
+    expect(screen.queryByText(/Prediksi belum tersedia/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kurs terakhir diperbarui/)).not.toBeInTheDocument();
+  });
+
+  it("kurs belum tersedia: tidak menampilkan 0% atau 'sudah terkumpul'", async () => {
+    serve({
+      status: 200,
+      data: {
+        data: {
+          dashboard: dashboard({
+            status: null,
+            progress: null,
+            dailyTarget: null,
+            latestRate: null,
+            ratePrediction: null,
+            warnings: [{ code: "RATES_UNAVAILABLE", message: "x" }],
+          }),
+        },
+      },
+    });
+    renderWithProviders(<DashboardView />);
+    await screen.findByRole("region", { name: "Target utama: Australia" });
+    expect(hero().getByText("Progres dalam Rupiah muncul setelah data kurs tersedia.")).toBeInTheDocument();
+    expect(hero().queryByText("Dana sudah terkumpul")).not.toBeInTheDocument();
+    expect(hero().queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByText("Kurs belum tersedia.")).toBeInTheDocument();
+    expect(screen.getByText("Target harian muncul setelah kurs dan target tersedia.")).toBeInTheDocument();
+  });
+
+  it("prediksi fallback, kurs lama, dan belum ada pemasukan", async () => {
+    serve({
+      status: 200,
+      data: {
+        data: {
+          dashboard: dashboard({
+            savingCapacityPerDay: null,
+            latestRate: { currency: "AUD", date: "2026-11-27", rate: "0.0001", idrPerUnit: "10000", staleDays: 3 },
+            ratePrediction: { rate: "0.0001", idrPerUnit: "10000", changePercent: 0, horizonDays: 7, model: null, mape: null, fallback: true },
+          }),
+        },
+      },
+    });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByText("Prediksi belum tersedia, memakai kurs terbaru.")).toBeInTheDocument();
+    expect(screen.getByText("Kurs terakhir diperbarui 3 hari lalu")).toBeInTheDocument();
+    expect(screen.getByText("Catat pemasukan untuk melihat kemampuan menabungmu.")).toBeInTheDocument();
+  });
+
+  it("dashboard target gagal dimuat → pesan + coba lagi", async () => {
+    serve({ status: 500, data: errorBody("INTERNAL_ERROR", "x") });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByText("Data target utama gagal dimuat.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
+  });
+
+  it("belum punya target → ajakan buat target", async () => {
+    serve({ status: 404 }, []);
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByRole("link", { name: "Buat target" })).toHaveAttribute("href", "/goals/new");
+  });
+});

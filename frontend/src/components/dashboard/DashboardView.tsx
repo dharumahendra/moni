@@ -136,6 +136,15 @@ export function DashboardView() {
         </div>
       ) : !goal ? (
         <EmptyGoals />
+      ) : dashboard.isError ? (
+        <Banner
+          title={t.goalError}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void dashboard.refetch()}>
+              {copy.retry}
+            </Button>
+          }
+        />
       ) : (
         data && (
           <>

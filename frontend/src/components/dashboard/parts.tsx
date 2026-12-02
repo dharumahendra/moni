@@ -142,22 +142,29 @@ export function GoalHero({ data }: { data: GoalDashboard }) {
       </div>
       <TicketTear />
       <div className="mt-auto flex flex-col gap-3 p-5 md:p-6">
-        <div className="flex items-end gap-3">
-          <p className="flex-1 text-[34px] leading-none font-extrabold">{pct(percentage)}</p>
-          <p className="text-caption font-semibold text-primary-soft">
-            {remaining > 0 ? t.hero.remaining(formatIDR(remaining)) : t.hero.reached}
-          </p>
-        </div>
-        <div
-          role="progressbar"
-          aria-label={t.hero.progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(clamp(percentage))}
-          className="h-2 overflow-hidden rounded-full bg-white/20"
-        >
-          <div className="h-full rounded-full bg-lime" style={{ width: `${clamp(percentage)}%` }} />
-        </div>
+        {/* Tanpa kurs (warnings RATES_UNAVAILABLE) progress null: jangan tampilkan 0% / "sudah terkumpul". */}
+        {progress ? (
+          <>
+            <div className="flex items-end gap-3">
+              <p className="flex-1 text-[34px] leading-none font-extrabold">{pct(percentage)}</p>
+              <p className="text-caption font-semibold text-primary-soft">
+                {remaining > 0 ? t.hero.remaining(formatIDR(remaining)) : t.hero.reached}
+              </p>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t.hero.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(clamp(percentage))}
+              className="h-2 overflow-hidden rounded-full bg-white/20"
+            >
+              <div className="h-full rounded-full bg-lime" style={{ width: `${clamp(percentage)}%` }} />
+            </div>
+          </>
+        ) : (
+          <p className="text-[13px] font-medium text-primary-soft">{t.hero.ratesUnavailable}</p>
+        )}
         <Link
           href="/goals"
           className={cn(
@@ -327,6 +334,11 @@ export function DailyTargetCard({ data, savedToday }: { data: GoalDashboard; sav
         <>
           <p className="text-[30px] leading-none font-extrabold text-lime">{formatIDR(daily)}</p>
           <p className="text-[13px] font-medium text-primary-soft">{t.daily.hint(goalTitle(data.goal))}</p>
+          <p className="text-caption font-semibold text-primary-soft">
+            {data.savingCapacityPerDay !== null
+              ? t.daily.capacity(formatIDR(data.savingCapacityPerDay))
+              : t.daily.capacityEmpty}
+          </p>
           <div className="flex flex-col gap-1.5">
             <div className="flex text-caption">
               <span className="flex-1 font-semibold">{t.daily.saved(formatIDR(Math.max(0, savedToday)))}</span>
@@ -397,7 +409,8 @@ export function RateCard({ data }: { data: GoalDashboard }) {
                 {t.rate.prediction(formatPercent(prediction.changePercent), prediction.horizonDays)}
               </p>
             )}
-            {latest && latest.staleDays > 1 && <p className="mt-1 text-caption text-muted">{t.rate.stale(latest.staleDays)}</p>}
+            {prediction?.fallback && <p className="mt-1 text-caption text-muted">{t.rate.fallback}</p>}
+            {latest && latest.staleDays > 2 && <p className="mt-1 text-caption text-muted">{t.rate.stale(latest.staleDays)}</p>}
           </div>
           {predicted !== null && prediction && (
             <div aria-hidden className="mt-auto flex h-20 items-end gap-3">
