@@ -127,7 +127,7 @@ Memakai 3 dari kuota register/login (10 per IP per 15 menit).
 
 | Prasyarat | Siapa | Status |
 |---|---|---|
-| Domain frontend production (Vercel) untuk `CORS_ORIGIN` | Razaqi | ⏳ |
+| Domain frontend (Vercel) untuk `CORS_ORIGIN` | Razaqi/Dharu | ✅ `https://moni-tor.vercel.app` (project Vercel `moni`), sudah di `CORS_ORIGIN` staging; login + reload di Chrome terverifikasi 2026-12-02 |
 | Staging lulus `npm run smoke` di commit yang akan dirilis | Backend | ✅ 2026-12-02 |
 | Biaya Railway: production menambah 3 service (backend, ml-service, Postgres), kira-kira 2× pemakaian staging. Akun masih trial (dashboard 2026-12-01: "14 days or $4.22 left"), jadi production kemungkinan perlu upgrade plan berbayar sebelum demo. Cek pemakaian di Usage | Pemilik akun Railway | ⏳ |
 | Cara rilis disepakati (lihat 4.3) | Tim | ⏳ |
@@ -234,6 +234,16 @@ Script hanya memakai API publik, jadi tidak perlu akses database. Register/login
 | `npm audit` | ⚠️ sisa 4 temuan *high* di `prisma` CLI (`deepmerge-ts`, `effect`): hanya dipakai saat membaca config Prisma ketika migrasi, tidak menyentuh input user. Perbaikannya butuh upgrade besar ke Prisma 7 (driver adapter, `prisma.config.ts`), dijadwalkan terpisah |
 
 ## 6. Catatan Integrasi Frontend
+
+**Status 2026-12-02:**
+- Frontend live di **https://moni-tor.vercel.app** (Vercel project `moni`, root `frontend/`).
+- `NEXT_PUBLIC_API_URL` (Production + Preview) = API staging. Variabel ini ditanam saat build, jadi kalau diubah, frontend harus di-redeploy.
+- `CORS_ORIGIN` staging = `https://moni-tor.vercel.app,http://localhost:5173`.
+- Sudah diuji di Chrome: login, lalu reload penuh → `POST /auth/refresh` 200, sesi bertahan.
+- Belum diuji: Safari/iOS. Safari memblokir cookie pihak ketiga, jadi sesi di sana kemungkinan hilang saat reload (login tetap bisa). Solusinya custom domain satu situs untuk frontend dan backend (mis. `app.<domain>` + `api.<domain>`).
+
+Kalau mengisi variable Vercel dari Windows PowerShell 5.1, jangan pipe nilainya ke `vercel env add`. PowerShell menyisipkan BOM sehingga URL jadi `%EF%BB%BFhttps://...`. Pakai dashboard, atau `cmd /c "vercel env add NAMA production < file.txt"` dengan file tanpa BOM.
+
 
 - Base URL API staging: `https://<STAGING_URL>/api/v1` (kontrak di `docs/API.md`).
 - Frontend (`*.vercel.app`) dan backend (`*.up.railway.app`) berbeda *site*, sehingga cookie refresh token harus `SameSite=None; Secure` (`AUTH_COOKIE_SAMESITE=none`) dan frontend wajib memanggil endpoint `/auth/*` dengan `credentials: 'include'`.
