@@ -27,9 +27,9 @@ export function GoalCard({ goal, rate, onCancel }: GoalCardProps) {
       aria-label={title}
       className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface sm:flex-row"
     >
-      <div className="flex shrink-0 flex-col justify-between gap-2 bg-primary p-4 text-white sm:w-52">
+      <div className="flex shrink-0 flex-col justify-between gap-2 bg-linear-to-b from-ticket-from to-ticket-to p-4 text-white sm:w-52">
         <div>
-          <p className="text-badge text-primary-muted-fg">{copy.goals.ticketLabel}</p>
+          <p className="text-badge text-primary-soft">{copy.goals.ticketLabel}</p>
           <h2 className="text-[20px] leading-tight font-extrabold break-words">{title}</h2>
         </div>
         <p className="text-caption font-semibold">
@@ -47,7 +47,7 @@ export function GoalCard({ goal, rate, onCancel }: GoalCardProps) {
         <dl className="grid gap-3 sm:grid-cols-2">
           <div>
             <dt className="text-caption text-muted">{copy.goals.fundsNeeded}</dt>
-            <dd className="text-h3 font-semibold text-secondary">
+            <dd className="text-h3 font-semibold text-primary">
               {formatCurrency(goal.targetAmount, goal.targetCurrency)}
             </dd>
             {idr !== null && <dd className="text-caption text-muted">{copy.goals.estimate(formatIDR(idr))}</dd>}

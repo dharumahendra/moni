@@ -27,7 +27,7 @@ function groupByDate(items: Transaction[]): [string, Transaction[]][] {
 }
 
 const iconButton =
-  "flex size-9 items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-page disabled:cursor-not-allowed disabled:text-disabled-fg disabled:hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary";
+  "flex size-9 items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-page disabled:cursor-not-allowed disabled:text-disabled-fg disabled:hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /** Halaman daftar transaksi: per bulan, filter jenis & kategori, dikelompokkan per tanggal. */
 export function TransactionsView() {

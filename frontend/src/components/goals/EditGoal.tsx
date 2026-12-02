@@ -15,7 +15,7 @@ export function GoalWizardSkeleton() {
   return (
     <div role="status" className="grid max-w-4xl animate-pulse overflow-hidden rounded-xl border border-line bg-surface md:min-h-100 md:grid-cols-[280px_minmax(0,1fr)]">
       <span className="sr-only">{copy.goals.loading}</span>
-      <div className="h-40 bg-primary/80 md:h-auto" />
+      <div className="h-40 bg-linear-to-b from-ticket-from/80 to-ticket-to/80 md:h-auto" />
       <div className="flex flex-col gap-4 p-7">
         <div className="h-7 w-2/3 rounded-full bg-neutral-bg" />
         <div className="h-6 w-1/2 rounded bg-neutral-bg" />

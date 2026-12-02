@@ -50,5 +50,5 @@ export const controlClass = (error?: React.ReactNode) =>
     "h-10 w-full rounded-lg border bg-surface px-3 text-[16px] text-ink sm:text-body",
     "placeholder:text-muted focus:outline-2 focus:-outline-offset-1",
     "disabled:cursor-not-allowed disabled:bg-page disabled:text-muted",
-    error ? "border-alert focus:outline-alert" : "border-line focus:outline-secondary",
+    error ? "border-alert focus:outline-alert" : "border-line focus:outline-primary",
   );

@@ -25,7 +25,7 @@ export function TransactionRow({ transaction: t }: { transaction: Transaction })
   return (
     <Link
       href={`/transactions/${t.id}/edit`}
-      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-page focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary"
+      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-page focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       <span
         aria-hidden

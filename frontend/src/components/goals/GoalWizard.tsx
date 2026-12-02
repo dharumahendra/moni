@@ -245,7 +245,7 @@ function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onG
                   type="button"
                   onClick={() => onGoTo(index)}
                   aria-label={copy.goalForm.goToStep(index + 1)}
-                  className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+                  className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {dot}
                 </button>

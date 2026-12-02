@@ -10,14 +10,14 @@ import { copy } from "@/lib/copy";
 import { Avatar } from "./Avatar";
 import { activeHref, alertsNav, isActive, mainNav, pageSubtitle, pageTitle, sidebarGroups } from "./nav";
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary";
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 function Logo({ className }: { className?: string }) {
   return (
     <Link href="/dashboard" className={cn("flex items-center gap-2.5 rounded-lg", focusRing, className)}>
       <span
         aria-hidden
-        className="flex size-9 items-center justify-center rounded-[10px] bg-linear-to-br from-primary to-secondary text-[20px] font-extrabold text-white"
+        className="flex size-9 items-center justify-center rounded-[10px] bg-linear-to-br from-primary-hover to-primary text-[20px] font-extrabold text-white"
       >
         M
       </span>
@@ -64,9 +64,9 @@ function Sidebar({ pathname }: { pathname: string }) {
           </div>
         ))}
       </nav>
-      <div className="mt-auto rounded-2xl bg-neutral-bg p-4">
+      <div className="mt-auto rounded-2xl bg-lime-bg p-4 text-lime-fg">
         <p className="text-caption font-bold">{copy.nav.rateTipTitle}</p>
-        <p className="mt-1.5 text-caption text-muted">{copy.nav.rateTipBody}</p>
+        <p className="mt-1.5 text-caption">{copy.nav.rateTipBody}</p>
       </div>
     </aside>
   );
@@ -113,7 +113,7 @@ function BellLink({ active }: { active: boolean }) {
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex size-10 items-center justify-center rounded-xl transition-colors",
-        active ? "bg-primary text-white" : "bg-page text-ink hover:bg-neutral-bg",
+        active ? "bg-primary text-white" : "bg-page text-ink hover:bg-primary-bg",
         focusRing,
       )}
     >

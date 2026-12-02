@@ -48,7 +48,7 @@ export function SegmentedTabs<T extends string>({
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               "h-9 rounded-md px-3 text-body font-semibold transition-colors",
-              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-secondary",
+              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
               selected ? "bg-primary text-white" : "text-muted hover:text-ink",
             )}
           >

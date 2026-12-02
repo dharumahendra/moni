@@ -15,7 +15,7 @@ type GoalTicketProps = {
 };
 
 function Value({ children, empty }: { children: React.ReactNode; empty: boolean }) {
-  return <dd className={cn("font-semibold", empty && "text-primary-muted-fg")}>{children}</dd>;
+  return <dd className={cn("font-semibold", empty && "text-primary-soft")}>{children}</dd>;
 }
 
 /**
@@ -28,10 +28,10 @@ export function GoalTicket({ country, currency, date, amount, estimateIdr, class
     <section
       aria-label={copy.goalForm.ticketLabel}
       aria-live="polite"
-      className={cn("relative bg-primary px-5 py-5 text-white md:px-6 md:py-7", className)}
+      className={cn("relative bg-linear-to-b from-ticket-from to-ticket-to px-5 py-5 text-white md:px-6 md:py-7", className)}
     >
-      <p className="text-badge text-primary-muted-fg">{copy.goals.ticketLabel}</p>
-      <p className={cn("text-[22px] leading-tight font-extrabold break-words md:text-[26px]", !country && "text-primary-muted-fg")}>
+      <p className="text-badge text-primary-soft">{copy.goals.ticketLabel}</p>
+      <p className={cn("text-[22px] leading-tight font-extrabold break-words md:text-[26px]", !country && "text-primary-soft")}>
         {country || empty}
       </p>
 
@@ -43,18 +43,18 @@ export function GoalTicket({ country, currency, date, amount, estimateIdr, class
 
       <dl className="grid grid-cols-3 gap-3 text-caption md:grid-cols-1 md:gap-4 md:text-body">
         <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketCurrency}</dt>
+          <dt className="text-badge text-primary-soft">{copy.goalForm.ticketCurrency}</dt>
           <Value empty={!currency}>{currency || "—"}</Value>
         </div>
         <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketDate}</dt>
+          <dt className="text-badge text-primary-soft">{copy.goalForm.ticketDate}</dt>
           <Value empty={!date}>{date ? formatDate(date) : "—"}</Value>
         </div>
         <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketAmount}</dt>
+          <dt className="text-badge text-primary-soft">{copy.goalForm.ticketAmount}</dt>
           <Value empty={!amount || !currency}>{amount && currency ? formatCurrency(amount, currency) : "—"}</Value>
           {estimateIdr !== null && (
-            <dd className="mt-0.5 hidden text-caption text-primary-muted-fg md:block">≈ {formatIDR(estimateIdr)}</dd>
+            <dd className="mt-0.5 hidden text-caption text-primary-soft md:block">≈ {formatIDR(estimateIdr)}</dd>
           )}
         </div>
       </dl>

@@ -35,7 +35,7 @@ type TransactionFormProps = {
   footer?: React.ReactNode;
 };
 
-const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-secondary";
+const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary";
 
 /** Form transaksi alternatif B: slider jenis, nominal besar, grid kategori berikon. */
 export function TransactionForm({
@@ -125,8 +125,8 @@ export function TransactionForm({
             <div
               className={cn(
                 "flex items-baseline gap-2 border-b-2 px-2 pb-1 text-[30px] leading-tight font-semibold transition-colors",
-                errors.amount ? "border-alert" : "border-transparent focus-within:border-secondary",
-                income ? "text-success" : "text-secondary",
+                errors.amount ? "border-alert" : "border-transparent focus-within:border-primary",
+                income ? "text-success" : "text-primary",
               )}
             >
               <span aria-hidden>Rp</span>
