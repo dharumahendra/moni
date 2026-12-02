@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main id="konten" tabIndex={-1} className="flex-1 px-4 pt-5 pb-24 outline-none md:px-8 md:pt-8 md:pb-10">
+        <main id="konten" tabIndex={-1} className="app-dots relative isolate flex-1 px-4 pt-5 pb-24 outline-none md:px-8 md:pt-8 md:pb-10">
           <div className="w-full max-w-7xl">
             {title && (
               <div className="mb-5 md:mb-6">
