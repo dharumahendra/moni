@@ -4,18 +4,17 @@ import { createDb } from './db.js';
 import { prisma } from './prisma.js';
 import { startExchangeRateCron } from './cron.js';
 import { logger } from './lib/logger.js';
+import { checkConfig } from './lib/productionChecks.js';
 
-if (!config.auth.jwtSecret || !config.auth.jwtRefreshSecret) {
-  throw new Error('JWT_SECRET / JWT_REFRESH_SECRET belum diset. Tambahkan ke file .env (lihat .env.example).');
+// Konfigurasi berbahaya → gagal start (Railway tetap menjalankan deployment lama karena
+// healthcheck tidak pernah hijau). Yang sekadar kurang ideal → warn di log.
+const { errors, warnings } = checkConfig(config);
+for (const warning of warnings) logger.warn(warning);
+if (errors.length > 0) {
+  throw new Error(`Konfigurasi tidak valid:\n- ${errors.join('\n- ')}`);
 }
 
-// Bukan error fatal (smoke test CI menjalankan image production dengan CORS default), tapi
-// harus terlihat jelas di log: di production, origin harus domain frontend, bukan '*'.
-if (config.env === 'production' && config.corsOrigin === '*') {
-  logger.warn('CORS_ORIGIN masih "*" di production: set ke domain frontend (mis. https://moni.vercel.app)');
-}
-
-const db = createDb(config.databaseUrl);
+const db = createDb(config.databaseUrl, { sslCaFile: config.databaseSslCaFile });
 const app = createApp({ db, prisma, config, corsOrigin: config.corsOrigin });
 
 const server = app.listen(config.port, () => {

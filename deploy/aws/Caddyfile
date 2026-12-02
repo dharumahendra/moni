@@ -1,0 +1,6 @@
+# HTTPS otomatis (Let's Encrypt) untuk API. HTTPS wajib: frontend Vercel (https) tidak boleh
+# memanggil API http, dan cookie refresh token butuh `Secure; SameSite=None`.
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy backend:3000
+}

@@ -24,7 +24,10 @@ export function createHealthRouter({ db, commitSha, staleAfterHours = 48, now = 
   router.get('/ready', async (req, res) => {
     let lastFetchedAt;
     try {
-      const { rows } = await db.query('SELECT MAX(updated_at) AS last_fetched_at FROM exchange_rates');
+      // Prisma menyimpan `updated_at` (timestamp tanpa zona) dalam UTC, tapi driver `pg` membaca
+      // kolom tanpa zona sebagai jam lokal proses (TZ=Asia/Jakarta di Railway → meleset 7 jam).
+      // AT TIME ZONE 'UTC' mengubahnya jadi timestamptz sehingga terbaca benar di TZ mana pun.
+      const { rows } = await db.query("SELECT MAX(updated_at) AT TIME ZONE 'UTC' AS last_fetched_at FROM exchange_rates");
       lastFetchedAt = rows[0]?.last_fetched_at ?? null;
     } catch {
       return res.status(503).json({ status: 'not_ready', database: 'down' });

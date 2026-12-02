@@ -94,6 +94,7 @@ Jalankan dari folder `backend/`.
 | `npm run db:studio` | Membuka Prisma Studio (GUI) untuk lihat/edit data |
 | `npm run db:seed` | Isi kategori standar esensial/non-esensial (FR-12). Idempotent; otomatis dijalankan saat container start |
 | `npm run db:backfill-rates` | Isi histori kurs dari Frankfurter ke tabel `exchange_rates` (data training awal model FR-06) |
+| `npm run smoke` | Smoke test end-to-end ke environment yang ter-deploy (`SMOKE_API_URL`). Aman untuk production, lihat `docs/DEPLOYMENT.md` 3.4 |
 | `npm run seed:demo` | Buat/reset akun demo UAT (`demo.aman@moni.test`, `demo.defisit@moni.test`) lewat API. Lihat `docs/DEPLOYMENT.md` bagian Akun demo |
 | `npm run bench:dashboard` | Ukur waktu respons dashboard dengan 5.000 transaksi (`-- --transactions=50000` untuk mengubah). Data uji dihapus otomatis |
 
