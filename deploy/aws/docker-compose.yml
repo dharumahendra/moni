@@ -38,12 +38,15 @@ services:
     environment:
       PORT: 3000
       TZ: Asia/Jakarta
-      # Caddy satu-satunya proxy di depan backend.
-      TRUST_PROXY: 1
+      # Dua proxy di depan backend: Vercel (rewrite /api/v1/*) lalu Caddy. Lihat Caddyfile.
+      # Isi TRUST_PROXY=1 di .env kalau frontend memanggil API langsung tanpa proxy Vercel.
+      TRUST_PROXY: ${TRUST_PROXY:-2}
       GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-}
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL belum diset di deploy/aws/.env}
       DATABASE_SSL_CA_FILE: /certs/rds-global-bundle.pem
       CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN belum diset di deploy/aws/.env}
+      # Lewat proxy Vercel cookie sudah first-party, jadi `lax` pun jalan. `none` dipertahankan supaya
+      # login tetap jalan kalau frontend sempat memanggil API langsung (beda site).
       AUTH_COOKIE_SAMESITE: none
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diset}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET belum diset}

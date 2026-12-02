@@ -3,11 +3,14 @@
 Target arsitektur:
 
 ```
-Vercel (frontend, moni-tor.vercel.app)
+Browser
+   │ HTTPS, semua ke moni-tor.vercel.app (cookie sesi first-party)
+   ▼
+Vercel (frontend + rewrite /api/v1/* → API_PROXY_TARGET)
    │ HTTPS
    ▼
 EC2 (Elastic IP) ── docker compose (deploy/aws/)
-   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt) → backend
+   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt), meneruskan X-Forwarded-For dari Vercel → backend
    ├─ backend     :3000     (tidak di-publish; migrasi Prisma + seed kategori saat start; cron kurs 23:59 WIB in-process)
    └─ ml-service  :8000     (tidak di-publish)
    │ SSL (diverifikasi dengan CA bundle RDS)
@@ -133,18 +136,48 @@ Semua cek harus lulus (17 cek dengan `DEMO_PASSWORD`, 16 tanpa).
 
 ## 7. Pindahkan frontend
 
-Di Vercel project `moni` → Settings → Environment Variables:
+Frontend memanggil API lewat domain sendiri (`/api/v1/*` diteruskan oleh rewrite di `frontend/next.config.ts`), jadi yang diganti adalah **tujuan proxy**, bukan URL API di browser.
 
-- Ubah `NEXT_PUBLIC_API_URL` (Production + Preview) ke `https://<API_DOMAIN>/api/v1`.
-- **Redeploy.** Nilai ini ditanam saat build, jadi tanpa redeploy frontend tetap memanggil Railway.
+Di Vercel project `moni` → Settings → Environment Variables (Production + Preview):
 
-Lalu login di https://moni-tor.vercel.app dan reload halaman: sesi harus tetap tersimpan.
+| Variable | Nilai |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `/api/v1` (**tetap**, jangan diganti ke domain AWS) |
+| `API_PROXY_TARGET` | `https://<API_DOMAIN>/api/v1` (sebelumnya URL Railway) |
+
+Lalu **Redeploy** (tanpa cache build). Kedua nilai dibaca saat build, jadi tanpa redeploy frontend tetap meneruskan ke Railway.
+
+Verifikasi:
+
+1. Buka https://moni-tor.vercel.app, login, lalu reload penuh: sesi harus tetap ada. Di DevTools → Network, request `/api/v1/*` harus ke `moni-tor.vercel.app` (bukan domain AWS), dan cookie `refreshToken` milik `moni-tor.vercel.app`.
+2. Cek data benar-benar dari AWS: `curl https://moni-tor.vercel.app/api/v1/health` → `commit` sama dengan `curl https://<API_DOMAIN>/api/v1/health`.
+3. **Rate limit memakai IP user, bukan IP Vercel.** Kirim satu login salah dari laptop dan satu lagi dari mesin lain (mis. dari EC2 lewat `ssh`, atau HP dengan hotspot), keduanya lewat domain Vercel:
+
+   ```bash
+   curl -si -X POST https://moni-tor.vercel.app/api/v1/auth/login \
+     -H "Content-Type: application/json" -d '{"email":"cek-ip@example.com","password":"salah-salah"}' | grep -i '^ratelimit:'
+   ```
+
+   Ulangi 2× dari laptop: `r=` turun (mis. `r=9` lalu `r=8`). Dari mesin kedua `r=` harus mulai lagi dari `r=9`. Kalau mesin kedua ikut melanjutkan hitungan laptop, backend masih melihat IP Vercel: cek `TRUST_PROXY` (harus `2`) dan blok `trusted_proxies` di `Caddyfile`, lalu `deploy.sh` ulang. Kuota terisi lagi otomatis setelah 15 menit.
 
 ## 8. Matikan Railway
 
 Hanya setelah langkah 6 dan 7 lulus. Hapus service staging di Railway (atau biarkan sampai trial habis). Data Railway tidak dipindah, jadi tidak ada yang hilang dari sisi AWS.
 
 ---
+
+## Checklist rilis (setiap update production)
+
+Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supaya hanya commit yang sudah dicek yang naik.
+
+1. PR sudah di-merge ke `main` dan CI hijau di commit itu.
+2. Ada migrasi Prisma baru? Pastikan *additive* (tambah kolom/tabel, tanpa hapus/rename). Rollback kode tidak membatalkan migrasi.
+3. Catat commit yang sedang live untuk rollback: `curl https://<API_DOMAIN>/api/v1/health` → `commit`.
+4. Di EC2: `cd moni && ./deploy/aws/deploy.sh`.
+5. `/api/v1/health` → `commit` sama dengan HEAD `main`. Lalu `npm run smoke` (bagian 6) harus lulus.
+6. Ada perubahan tipe/precision kolom kurs (`exchange_rates`)? Jalankan ulang backfill (bagian 5). Aman diulang.
+7. Ada perubahan di `frontend/`? Vercel men-deploy sendiri dari `main`; cek login + reload di https://moni-tor.vercel.app.
+8. Gagal di langkah 5: rollback (tabel di bawah) ke commit dari langkah 3, lalu perbaiki lewat PR baru.
 
 ## Operasional
 
@@ -170,3 +203,5 @@ Hanya setelah langkah 6 dan 7 lulus. Hapus service staging di Railway (atau biar
 | Caddy gagal ambil sertifikat | Port 80/443 tertutup, atau `API_DOMAIN` tidak menunjuk ke Elastic IP | Cek SG dan DNS; `docker compose ... logs caddy` |
 | Browser: error CORS | Origin frontend tidak ada di `CORS_ORIGIN` | Tambahkan, lalu `deploy.sh` |
 | Build berhenti / `Killed` | Memori habis | Pakai `t3.small` atau tambah swap |
+| Login dari banyak user cepat kena `429 TOO_MANY_REQUESTS` (cek bagian 7 langkah 3 gagal) | Backend melihat IP Vercel, bukan IP user | Pastikan `TRUST_PROXY=2` dan blok `trusted_proxies` ada di Caddyfile. Kalau Vercel ternyata menambah lebih dari satu IP di `X-Forwarded-For`, coba `TRUST_PROXY=3` di `deploy/aws/.env`, `deploy.sh`, lalu ulangi cek |
+| Frontend masih memakai data Railway | `API_PROXY_TARGET` belum diganti atau frontend belum di-redeploy | Bagian 7 |
