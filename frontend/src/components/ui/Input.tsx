@@ -12,9 +12,11 @@ export type InputProps = Omit<React.ComponentProps<"input">, "prefix"> & {
   prefix?: React.ReactNode;
   /** Elemen di dalam sisi kanan input, mis. tombol lihat password. */
   suffix?: React.ReactNode;
+  /** Ikon dekoratif di dalam sisi kiri input. */
+  leadingIcon?: React.ReactNode;
 };
 
-export function Input({ label, hint, error, prefix, suffix, id, className, ...props }: InputProps) {
+export function Input({ label, hint, error, prefix, suffix, leadingIcon, id, className, ...props }: InputProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const field = (
@@ -22,18 +24,24 @@ export function Input({ label, hint, error, prefix, suffix, id, className, ...pr
       id={inputId}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(inputId, error, hint)}
-      className={cn(controlClass(error), prefix && "rounded-l-none", suffix && "pr-11", className)}
+      className={cn(controlClass(error), prefix && "rounded-l-none", suffix && "pr-11", leadingIcon && "pl-10", className)}
       {...props}
     />
   );
-  const input = suffix ? (
-    <div className="relative flex-1">
-      {field}
-      <div className="absolute inset-y-0 right-0 flex items-center pr-1">{suffix}</div>
-    </div>
-  ) : (
-    field
-  );
+  const input =
+    suffix || leadingIcon ? (
+      <div className="relative flex-1">
+        {leadingIcon && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted">
+            {leadingIcon}
+          </span>
+        )}
+        {field}
+        {suffix && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{suffix}</div>}
+      </div>
+    ) : (
+      field
+    );
 
   return (
     <Field id={inputId} label={label} hint={hint} error={error}>

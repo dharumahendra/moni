@@ -101,3 +101,45 @@
     @apply bg-page font-sans text-body text-ink;
   }
 }
+
+/* Adegan langit di halaman Masuk/Daftar (components/auth/AuthScene). */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-route {
+    animation: auth-route 4.2s linear infinite;
+  }
+  .auth-plane {
+    animation: auth-plane 4.5s ease-in-out infinite alternate;
+  }
+  .auth-pin-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-pin 2.4s ease-out infinite;
+  }
+}
+
+/* -60 = kelipatan pola garis desktop (10+10) dan mobile (6+6), jadi putarannya mulus. */
+@keyframes auth-route {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes auth-plane {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(6px, -8px);
+  }
+}
+
+@keyframes auth-pin {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}

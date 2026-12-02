@@ -60,11 +60,11 @@ describe("form Masuk", () => {
     expect(password).toHaveAttribute("type", "text");
   });
 
-  it("tab Daftar pindah route dengan query tetap", async () => {
+  it("tautan Daftar pindah route dengan query tetap", async () => {
     window.history.replaceState(null, "", "/login?next=%2Fgoals");
     backend(() => ({ status: 200, data: sessionBody() }));
     renderWithProviders(<AuthCard mode="login" />);
-    await userEvent.click(screen.getByRole("tab", { name: "Daftar" }));
+    await userEvent.click(screen.getByRole("link", { name: "Daftar" }));
     expect(replace).toHaveBeenCalledWith("/register?next=%2Fgoals");
   });
 });
