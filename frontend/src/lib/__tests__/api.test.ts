@@ -94,6 +94,14 @@ describe("refresh otomatis", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("401 INVALID_CREDENTIALS di endpoint lain (konfirmasi password hapus akun) juga tidak memicu refresh", async () => {
+    tokenStore.set("akses");
+    const calls = mockApi(() => ({ status: 401, data: errorBody("INVALID_CREDENTIALS", "Password salah") }));
+    await expect(api.delete("/auth/me", { data: { password: "x" } })).rejects.toMatchObject({ code: "INVALID_CREDENTIALS" });
+    expect(calls).toHaveLength(1);
+    expect(tokenStore.get()).toBe("akses");
+  });
+
   it("refreshSession menyimpan access token baru", async () => {
     mockApi(() => ({ status: 200, data: sessionBody("dari-cookie") }));
     await expect(refreshSession()).resolves.toMatchObject({ user: { name: "Budi" } });
