@@ -21,7 +21,7 @@ export function ProgressBar({
       aria-valuenow={pct}
       className={cn("h-2.5 w-full overflow-hidden rounded-full bg-page ring-1 ring-line ring-inset", className)}
     >
-      <div className="h-full rounded-full bg-secondary transition-[width]" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -14,49 +14,64 @@ type GoalTicketProps = {
   className?: string;
 };
 
-function Value({ children, empty }: { children: React.ReactNode; empty: boolean }) {
-  return <dd className={cn("font-semibold", empty && "text-primary-muted-fg")}>{children}</dd>;
+const keyClass = "text-[9px] font-bold tracking-widest text-primary-soft uppercase md:text-[10px]";
+
+function Detail({ label, short, value, children }: { label: string; short?: string; value: string | null; children?: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className={keyClass}>
+        {short ? (
+          <>
+            <span className="md:hidden">{short}</span>
+            <span className="max-md:hidden">{label}</span>
+          </>
+        ) : (
+          label
+        )}
+      </dt>
+      <dd className={cn("text-[15px] font-bold break-words md:text-[18px]", !value && "text-primary-soft")}>{value ?? "—"}</dd>
+      {children}
+    </div>
+  );
 }
 
 /**
- * Pratinjau "tiket" yang ikut berubah saat form diisi (handoff §6.4 alternatif B).
- * Desktop: kolom kiri. Mobile: di atas form dan lebih ringkas.
+ * Pratinjau "tiket" yang ikut berubah saat form diisi (moni-design.pen, Target Baru).
+ * Desktop: kolom kiri kartu wizard. Mobile: kartu terpisah di atas form, rincian 3 kolom.
  */
 export function GoalTicket({ country, currency, date, amount, estimateIdr, className }: GoalTicketProps) {
-  const empty = copy.goalForm.ticketEmpty;
+  const t = copy.goalForm;
   return (
     <section
-      aria-label={copy.goalForm.ticketLabel}
+      aria-label={t.ticketLabel}
       aria-live="polite"
-      className={cn("relative bg-primary px-5 py-5 text-white md:px-6 md:py-7", className)}
+      className={cn(
+        "relative overflow-hidden rounded-2xl bg-linear-to-b from-ticket-from to-ticket-to text-white md:overflow-visible md:rounded-none md:p-8",
+        className,
+      )}
     >
-      <p className="text-badge text-primary-muted-fg">{copy.goals.ticketLabel}</p>
-      <p className={cn("text-[22px] leading-tight font-extrabold break-words md:text-[26px]", !country && "text-primary-muted-fg")}>
-        {country || empty}
-      </p>
-
-      {/* Sobekan tiket: garis putus-putus dengan lubang setengah lingkaran di kedua sisi. */}
-      <div aria-hidden className="relative -mx-5 my-4 border-t-2 border-dashed border-white/35 md:-mx-6 md:my-5">
-        <span className="absolute -top-[9px] -left-2 size-4 rounded-full bg-page" />
-        <span className="absolute -top-[9px] -right-2 size-4 rounded-full bg-page" />
+      <div className="flex flex-col gap-1 px-5 pt-5 pb-3 md:gap-2 md:p-0">
+        <p className="text-[10px] font-bold tracking-widest text-primary-soft uppercase md:text-[11px]">{t.ticketKicker}</p>
+        <p className={cn("text-[28px] leading-tight font-extrabold break-words md:text-[34px]", !country && "text-primary-soft")}>
+          {country || t.ticketEmpty}
+        </p>
       </div>
 
-      <dl className="grid grid-cols-3 gap-3 text-caption md:grid-cols-1 md:gap-4 md:text-body">
-        <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketCurrency}</dt>
-          <Value empty={!currency}>{currency || "—"}</Value>
-        </div>
-        <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketDate}</dt>
-          <Value empty={!date}>{date ? formatDate(date) : "—"}</Value>
-        </div>
-        <div>
-          <dt className="text-badge text-primary-muted-fg">{copy.goalForm.ticketAmount}</dt>
-          <Value empty={!amount || !currency}>{amount && currency ? formatCurrency(amount, currency) : "—"}</Value>
+      {/* Sobekan tiket. Mobile: lubang di kiri-kanan; desktop: lubangnya di sambungan dengan form. */}
+      <div aria-hidden className="relative h-4 md:my-4 md:h-0.5">
+        <span className="absolute inset-x-8 top-1/2 border-t-2 border-dashed border-white/35 md:inset-x-0 md:top-0" />
+        <span className="absolute top-0 -left-2 size-4 rounded-full bg-page md:hidden" />
+        <span className="absolute top-0 -right-2 size-4 rounded-full bg-page md:hidden" />
+      </div>
+
+      <dl className="grid grid-cols-3 gap-3 px-5 pt-3 pb-5 md:grid-cols-1 md:gap-3 md:p-0">
+        <Detail label={t.ticketCurrency} value={currency || null} />
+        <Detail label={t.ticketDate} short={t.ticketDateShort} value={date ? formatDate(date) : null} />
+        <Detail label={t.ticketAmount} value={amount && currency ? formatCurrency(amount, currency) : null}>
           {estimateIdr !== null && (
-            <dd className="mt-0.5 hidden text-caption text-primary-muted-fg md:block">≈ {formatIDR(estimateIdr)}</dd>
+            <dd className="mt-0.5 text-caption font-medium text-primary-soft max-md:hidden">≈ {formatIDR(estimateIdr)}</dd>
           )}
-        </div>
+        </Detail>
       </dl>
     </section>
   );

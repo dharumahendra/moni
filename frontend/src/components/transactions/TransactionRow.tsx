@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
 import { formatIDR } from "@/lib/format";
 import type { Transaction } from "@/types/api";
-import { CategoryIcon } from "./categoryIcon";
+import { CategoryIcon, transactionTone } from "./categoryIcon";
 
 /** Judul baris: deskripsi, lalu nama kategori, lalu jenis transaksi. */
 export function transactionTitle(t: Transaction): string {
@@ -25,14 +25,11 @@ export function TransactionRow({ transaction: t }: { transaction: Transaction })
   return (
     <Link
       href={`/transactions/${t.id}/edit`}
-      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-page focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary"
+      className="flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-page md:px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       <span
         aria-hidden
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-full",
-          income ? "bg-success-bg text-success-fg" : "bg-page text-primary",
-        )}
+        className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", transactionTone(t))}
       >
         {income ? (
           <IconArrowDownLeft size={20} stroke={1.75} />
@@ -42,7 +39,7 @@ export function TransactionRow({ transaction: t }: { transaction: Transaction })
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate font-semibold">{transactionTitle(t)}</span>
+        <span className="truncate font-bold">{transactionTitle(t)}</span>
         <span className="flex flex-wrap items-center gap-1.5 text-caption text-muted">
           {income ? (
             copy.transactions.income
@@ -60,7 +57,7 @@ export function TransactionRow({ transaction: t }: { transaction: Transaction })
         </span>
       </span>
 
-      <span className={cn("shrink-0 font-semibold whitespace-nowrap", income ? "text-success" : "text-alert")}>
+      <span className={cn("shrink-0 font-extrabold whitespace-nowrap", income ? "text-success-fg" : "text-ink")}>
         {signedAmount(t)}
       </span>
     </Link>

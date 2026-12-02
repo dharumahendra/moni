@@ -1,4 +1,11 @@
-import { IconArrowsExchange, IconLayoutDashboard, IconTarget, IconUser } from "@tabler/icons-react";
+import {
+  IconArrowsExchange,
+  IconBell,
+  IconLayoutDashboard,
+  IconTarget,
+  IconUpload,
+  IconUser,
+} from "@tabler/icons-react";
 import { copy } from "@/lib/copy";
 
 export type NavItem = {
@@ -15,9 +22,26 @@ export const mainNav: readonly NavItem[] = [
   { href: "/profile", label: copy.nav.profile, icon: IconUser },
 ];
 
-/** Menu aktif juga untuk sub-halaman, mis. /transactions/upload → Transaksi. */
+export const uploadNav: NavItem = { href: "/transactions/upload", label: copy.nav.upload, icon: IconUpload };
+export const alertsNav: NavItem = { href: "/alerts", label: copy.nav.alerts, icon: IconBell };
+
+/** Menu sidebar desktop, dikelompokkan. Bottom nav mobile memakai `mainNav`. */
+export const sidebarGroups: readonly { label: string; items: readonly NavItem[] }[] = [
+  { label: copy.nav.groupMain, items: mainNav.slice(0, 3) },
+  { label: copy.nav.groupMore, items: [uploadNav, alertsNav, mainNav[3]] },
+];
+
+/** Menu aktif juga untuk sub-halaman, mis. /goals/new → Target. */
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Menu sidebar yang aktif: yang paling spesifik, supaya /transactions/upload tidak ikut menyalakan Transaksi. */
+export function activeHref(pathname: string): string | undefined {
+  const all = [...mainNav, uploadNav, alertsNav];
+  return all
+    .filter((item) => isActive(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 /** Sub-halaman yang punya judul sendiri; selain ini judul = label menu aktif. */
@@ -32,7 +56,26 @@ const titleOverrides: readonly [RegExp, string][] = [
 export function pageTitle(pathname: string): string | undefined {
   const override = titleOverrides.find(([pattern]) => pattern.test(pathname));
   if (override) return override[1];
-  return mainNav.find((item) => isActive(pathname, item.href))?.label;
+  const href = activeHref(pathname);
+  return [...mainNav, uploadNav, alertsNav].find((item) => item.href === href)?.label;
+}
+
+const subtitles: readonly [RegExp, string][] = [
+  [/^\/dashboard$/, copy.nav.subtitles.dashboard],
+  [/^\/transactions$/, copy.nav.subtitles.transactions],
+  [/^\/transactions\/new$/, copy.nav.subtitles.newTransaction],
+  [/^\/transactions\/[^/]+\/edit$/, copy.nav.subtitles.editTransaction],
+  [/^\/transactions\/upload$/, copy.nav.subtitles.upload],
+  [/^\/goals$/, copy.nav.subtitles.goals],
+  [/^\/goals\/new$/, copy.nav.subtitles.newGoal],
+  [/^\/goals\/[^/]+\/edit$/, copy.nav.subtitles.editGoal],
+  [/^\/alerts$/, copy.nav.subtitles.alerts],
+  [/^\/profile$/, copy.nav.subtitles.profile],
+];
+
+/** Kalimat pendek di bawah judul halaman. */
+export function pageSubtitle(pathname: string): string | undefined {
+  return subtitles.find(([pattern]) => pattern.test(pathname))?.[1];
 }
 
 /** Inisial untuk avatar: "Razaqi Alkautsar" → "RA", "razaqi" → "R". */

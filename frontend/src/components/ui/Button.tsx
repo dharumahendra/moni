@@ -15,10 +15,10 @@ export type ButtonProps = React.ComponentProps<"button"> & {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary border-primary text-white hover:bg-primary/90",
+  primary: "bg-primary border-primary text-white hover:bg-primary-hover",
   secondary: "bg-surface border-primary text-primary hover:bg-page",
   danger: "bg-alert border-alert text-white hover:bg-alert/90",
-  ghost: "bg-transparent border-transparent text-secondary hover:bg-page",
+  ghost: "bg-transparent border-transparent text-primary hover:bg-page",
   /** Aksi berisiko tanpa latar, mis. "Keluar" di Profil. */
   dangerGhost: "bg-transparent border-transparent text-alert hover:bg-alert-bg",
 };
@@ -60,7 +60,7 @@ type ButtonStyle = Pick<ButtonProps, "variant" | "size" | "pill" | "fullWidth" |
 export function buttonClass({ variant = "primary", size = "md", pill = false, fullWidth = false, className }: ButtonStyle = {}) {
   return cn(
     "inline-flex items-center justify-center gap-2 border font-semibold whitespace-nowrap transition-colors",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     "disabled:cursor-not-allowed disabled:border-disabled-bg disabled:bg-disabled-bg disabled:text-disabled-fg",
     pill ? "rounded-full" : "rounded-lg",
     fullWidth && "w-full",

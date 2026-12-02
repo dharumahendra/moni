@@ -32,9 +32,36 @@ describe("GoalsView", () => {
     renderWithProviders(<GoalsView />);
     const card = await screen.findByRole("article", { name: "Australia" });
     expect(within(card).getByText("AUD 2,50")).toBeInTheDocument();
-    expect(within(card).getByText("1 Jul 2027")).toBeInTheDocument();
-    expect(await within(card).findByText("≈ Rp 25.000 dengan kurs terbaru")).toBeInTheDocument();
+    expect(within(card).getByText(/1 Jul 2027/)).toBeInTheDocument();
+    expect(await within(card).findByText("≈ Rp 25.000")).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: /Ubah/ })).toHaveAttribute("href", "/goals/g1/edit");
+  });
+
+  it("target aktif menampilkan status dan progres dari dashboard", async () => {
+    const goal = goalFixture({ targetAmount: "2.5" });
+    serve([goal], [], (config) => {
+      if (config.url !== "/goals/g1/dashboard") return undefined;
+      const dashboard = {
+        goal,
+        status: "AT_RISK",
+        reasons: [],
+        progress: { collectedIdr: "10000", targetIdr: "25000", remainingIdr: "15000", percentage: 40 },
+        dailyTarget: "1000",
+        daysRemaining: 200,
+        savingCapacityPerDay: "500",
+        latestRate: null,
+        ratePrediction: null,
+        recentTransactions: [],
+        activeAlerts: [],
+        warnings: [],
+      };
+      return { status: 200, data: { data: { dashboard } } };
+    });
+    renderWithProviders(<GoalsView />);
+    const card = await screen.findByRole("article", { name: "Australia" });
+    expect(await within(card).findByText("Berisiko")).toBeInTheDocument();
+    expect(within(card).getByRole("progressbar", { name: "Progres tabungan Australia" })).toHaveAttribute("aria-valuenow", "40");
+    expect(within(card).getByText("Rp 10.000 terkumpul")).toBeInTheDocument();
   });
 
   it("goal tanpa negara memakai nama mata uang", async () => {

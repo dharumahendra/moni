@@ -123,3 +123,20 @@ export function formatDayLabel(date: string, today: string = todayWIB()): string
     year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
   });
 }
+
+/** "2026-12" → "Des" (nama bulan singkat). */
+export function monthShort(month: string): string {
+  return new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" }).format(parseDateOnly(`${month}-01`));
+}
+
+const idrCompact = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** Rupiah ringkas untuk ruang sempit: 4215000 → "Rp 4,2 jt". */
+export function formatIDRCompact(amount: Amount): string {
+  return idrCompact.format(amount as Intl.StringNumericLiteral).replaceAll(NBSP, " ");
+}

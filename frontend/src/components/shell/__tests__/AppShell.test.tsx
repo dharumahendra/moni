@@ -23,32 +23,52 @@ async function renderShell(path: string) {
 }
 
 describe("AppShell", () => {
-  it("menampilkan 4 menu di sidebar dan bottom nav", async () => {
+  it("sidebar punya 6 menu berkelompok, bottom nav 4 menu", async () => {
     await renderShell("/dashboard");
     const navs = screen.getAllByRole("navigation", { name: "Navigasi utama" });
     expect(navs).toHaveLength(2);
-    for (const nav of navs) {
-      const labels = within(nav)
-        .getAllByRole("link")
-        .map((link) => link.textContent);
-      expect(labels).toEqual(["Dashboard", "Transaksi", "Target", "Profil"]);
-    }
+    const [sidebar, bottom] = navs;
+    expect(within(sidebar).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Dashboard",
+      "Transaksi",
+      "Target",
+      "Unggah CSV",
+      "Peringatan",
+      "Profil",
+    ]);
+    expect(within(bottom).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Dashboard",
+      "Transaksi",
+      "Target",
+      "Profil",
+    ]);
   });
 
-  it("menandai menu aktif (termasuk sub-halaman) dan memberi judul halaman", async () => {
+  it("menandai menu aktif yang paling spesifik dan memberi judul halaman", async () => {
     await renderShell("/transactions/upload");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Transaksi");
-    for (const nav of screen.getAllByRole("navigation", { name: "Navigasi utama" })) {
-      expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent("Transaksi");
-      expect(within(nav).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
-    }
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Unggah CSV");
+    const [sidebar, bottom] = screen.getAllByRole("navigation", { name: "Navigasi utama" });
+    expect(within(sidebar).getByRole("link", { current: "page" })).toHaveTextContent("Unggah CSV");
+    expect(within(sidebar).getByRole("link", { name: "Transaksi" })).not.toHaveAttribute("aria-current");
+    expect(within(bottom).getByRole("link", { current: "page" })).toHaveTextContent("Transaksi");
   });
 
-  it("avatar berisi inisial dan menuju Profil", async () => {
+  it("dashboard menyapa dengan nama depan", async () => {
+    await renderShell("/dashboard");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Selamat datang kembali, \S+!$/);
+  });
+
+  it("profil di header menuju Profil dan menampilkan inisial", async () => {
     await renderShell("/goals");
-    const [avatar] = screen.getAllByRole("link", { name: /^Profil .+/ });
-    expect(avatar).toHaveAttribute("href", "/profile");
-    expect(avatar).toHaveTextContent(/^[A-Z?]{1,2}$/);
+    const [profile] = screen.getAllByRole("link", { name: /^Profil .+/ });
+    expect(profile).toHaveAttribute("href", "/profile");
+    expect(profile).toHaveTextContent(/^[A-Z?]{1,2}/);
+  });
+
+  it("lonceng menuju Peringatan", async () => {
+    await renderShell("/alerts");
+    const bell = screen.getByRole("link", { name: "Lihat peringatan" });
+    expect(bell).toHaveAttribute("href", "/alerts");
   });
 
   it("menyediakan tautan lewati ke konten", async () => {

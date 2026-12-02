@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CreateTransaction } from "../CreateTransaction";
 import { tokenStore } from "@/lib/api";
@@ -44,12 +44,14 @@ describe("CreateTransaction (slider + grid kategori)", () => {
     expect(screen.getByRole("radio", { name: "Pengeluaran" })).toBeChecked();
     expect(screen.getByLabelText("Tanggal")).toHaveValue(todayWIB());
 
-    const amount = screen.getByLabelText("nominal");
+    const amount = screen.getByLabelText("Nominal");
     await userEvent.type(amount, "45000");
     expect(amount).toHaveValue("45.000");
 
     await userEvent.click(await screen.findByRole("radio", { name: "Kopi/Snack" }));
-    expect(screen.getByText("Non-esensial")).toBeInTheDocument();
+    const form = screen.getByRole("button", { name: "Simpan transaksi" }).closest("form")!;
+    expect(within(form).getByText("Non-esensial")).toBeInTheDocument();
+    expect(within(screen.getByRole("complementary", { name: "Pratinjau" })).getByText("Non-esensial")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Deskripsi (opsional)"), "Kopi susu");
     await userEvent.click(screen.getByRole("button", { name: "Simpan transaksi" }));
 
@@ -63,7 +65,7 @@ describe("CreateTransaction (slider + grid kategori)", () => {
     });
 
     // Next menyimpan halaman (Activity): form harus kosong lagi saat "Catat transaksi" dibuka berikutnya.
-    expect(screen.getByLabelText("nominal")).toHaveValue("");
+    expect(screen.getByLabelText("Nominal")).toHaveValue("");
     expect(screen.getByLabelText("Deskripsi (opsional)")).toHaveValue("");
     expect(screen.getByRole("radio", { name: "Tanpa kategori" })).toBeChecked();
   });
@@ -73,9 +75,9 @@ describe("CreateTransaction (slider + grid kategori)", () => {
     renderWithProviders(<CreateTransaction />);
     await userEvent.click(await screen.findByRole("radio", { name: "Kopi/Snack" }));
     await userEvent.click(screen.getByRole("radio", { name: "Pemasukan" }));
-    expect(screen.queryByRole("group", { name: "Pilih kategori" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Kategori" })).not.toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText("nominal"), "5000000");
+    await userEvent.type(screen.getByLabelText("Nominal"), "5000000");
     await userEvent.click(screen.getByRole("button", { name: "Simpan transaksi" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(postBody(calls)).toEqual({ type: "INCOME", amount: "5000000", date: todayWIB() });
@@ -88,14 +90,14 @@ describe("CreateTransaction (slider + grid kategori)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Simpan transaksi" }));
     expect(await screen.findByText("Nominal wajib diisi")).toBeInTheDocument();
     expect(screen.getByText("Tanggal tidak boleh di masa depan")).toBeInTheDocument();
-    expect(screen.getByLabelText("nominal")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Nominal")).toHaveAttribute("aria-invalid", "true");
     expect(push).not.toHaveBeenCalled();
   });
 
   it("UNKNOWN_CATEGORY dari server tampil di bagian kategori", async () => {
     serve(() => ({ status: 400, data: errorBody("UNKNOWN_CATEGORY", "Kategori tidak ditemukan") }));
     renderWithProviders(<CreateTransaction />);
-    await userEvent.type(screen.getByLabelText("nominal"), "10000");
+    await userEvent.type(screen.getByLabelText("Nominal"), "10000");
     await userEvent.click(await screen.findByRole("radio", { name: "Hiburan" }));
     await userEvent.click(screen.getByRole("button", { name: "Simpan transaksi" }));
     expect(await screen.findByText("Kategori tidak ditemukan")).toBeInTheDocument();

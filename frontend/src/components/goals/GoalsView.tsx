@@ -9,7 +9,7 @@ import { type GoalListFilter, useCancelGoal, useGoals } from "@/hooks/useGoals";
 import { toApiError } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import type { Goal } from "@/types/api";
-import { GoalCard } from "./GoalCard";
+import { AddGoalCard, GoalCard } from "./GoalCard";
 import { goalTitle } from "./goalText";
 
 const filters = [
@@ -41,26 +41,26 @@ export function GoalsView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5 md:gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs
           label={copy.goals.filterLabel}
           options={filters}
           value={filter}
           onChange={setFilter}
-          className="w-full sm:w-64"
+          className="w-full sm:w-auto"
         />
-        <Link href="/goals/new" className={buttonClass({ className: "w-full sm:w-auto" })}>
+        <Link href="/goals/new" className={buttonClass({ className: "h-[42px] w-full rounded-xl font-bold sm:w-auto" })}>
           <IconPlus size={18} aria-hidden />
           {copy.goals.newGoal}
         </Link>
       </div>
 
       {goals.isPending ? (
-        <div role="status" className="grid gap-3">
+        <div role="status" className="grid gap-4 lg:grid-cols-2 lg:gap-5">
           <span className="sr-only">{copy.goals.loading}</span>
           {[0, 1].map((key) => (
-            <div key={key} className="h-36 animate-pulse rounded-xl border border-line bg-surface" />
+            <div key={key} className="h-50 animate-pulse rounded-2xl border border-line bg-surface" />
           ))}
         </div>
       ) : goals.isError ? (
@@ -90,12 +90,17 @@ export function GoalsView() {
           </Card>
         )
       ) : (
-        <ul className="grid gap-3 xl:grid-cols-2">
+        <ul className="grid gap-4 lg:grid-cols-2 lg:gap-5">
           {goals.data.map((goal) => (
             <li key={goal.id}>
               <GoalCard goal={goal} rate={rates.data?.get(goal.targetCurrency)} onCancel={setToCancel} />
             </li>
           ))}
+          {filter === "open" && (
+            <li className="max-sm:hidden">
+              <AddGoalCard />
+            </li>
+          )}
         </ul>
       )}
 

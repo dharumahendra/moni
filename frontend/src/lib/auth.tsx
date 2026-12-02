@@ -22,6 +22,8 @@ type AuthContextValue = {
   /** Daftar lalu langsung login. */
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
+  /** Hapus akun permanen (`DELETE /auth/me`, wajib password), lalu keluar. Error dilempar ke pemanggil. */
+  deleteAccount: (password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -84,9 +86,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [signedOut]);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await request<void>({ url: "/auth/me", method: "DELETE", data: { password } });
+      signedOut(true);
+    },
+    [signedOut],
+  );
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout }),
-    [state, login, register, logout],
+    () => ({ ...state, login, register, logout, deleteAccount }),
+    [state, login, register, logout, deleteAccount],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

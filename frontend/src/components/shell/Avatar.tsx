@@ -11,7 +11,7 @@ export function Avatar({ name, size = "sm", className }: AvatarProps) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white",
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-lime font-bold text-primary-deep",
         size === "sm" ? "size-9 text-caption" : "size-14 text-h3",
         className,
       )}
@@ -27,7 +27,7 @@ export function AvatarLink({ name }: { name: string }) {
     <Link
       href="/profile"
       aria-label={copy.nav.avatarLabel(name)}
-      className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+      className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <Avatar name={name} />
     </Link>

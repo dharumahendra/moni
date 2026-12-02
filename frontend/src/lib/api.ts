@@ -124,7 +124,9 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
   if (!(error instanceof AxiosError) || !error.config) throw toApiError(error);
   const config = error.config as RetriableConfig;
 
-  if (error.response?.status === 401 && !config._retried && !skipRefresh(config.url)) {
+  // 401 karena password salah (mis. konfirmasi hapus akun) bukan token kedaluwarsa: jangan refresh lalu kirim ulang.
+  const wrongCredentials = (error.response?.data as { error?: { code?: string } } | undefined)?.error?.code === "INVALID_CREDENTIALS";
+  if (error.response?.status === 401 && !config._retried && !wrongCredentials && !skipRefresh(config.url)) {
     config._retried = true;
     try {
       const session = await refreshSession();

@@ -16,7 +16,7 @@ export function PasswordInput(props: Omit<InputProps, "type" | "suffix">) {
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
           aria-pressed={visible}
-          className="flex size-9 items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-secondary"
+          className="flex size-9 items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
         >
           {visible ? <IconEyeOff size={18} aria-hidden /> : <IconEye size={18} aria-hidden />}
         </button>

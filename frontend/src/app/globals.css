@@ -12,10 +12,24 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  /* Brand & sinyal */
-  --color-primary: #0b3d91; /* deep indigo-blue: header, nav aktif, tombol utama */
-  --color-primary-muted-fg: #9fb3e0; /* label kecil di atas latar primary */
-  --color-secondary: #2e6ed9; /* royal blue: aksen, link, progress, nominal */
+  /* Brand (redesain 2026-12-02, sumber: moni-design.pen) */
+  --color-primary: #3474c6; /* biru langit: tombol, nav aktif, link, progress, nominal (teks putih 4,7:1) */
+  --color-primary-hover: #2b63ab;
+  --color-primary-deep: #1f4e8c; /* kartu gelap (satu per layar) & teks biru gelap */
+  --color-primary-soft: #dcebfa; /* label kecil di atas kartu/tiket biru */
+  --color-primary-bg: #e6eefb; /* tint ikon, batang proyeksi */
+  --color-ticket-from: #245a9e; /* gradien kartu tiket */
+  --color-ticket-to: #2b63ab;
+
+  /* Aksen: bukan warna status. Teks di atas lime selalu primary-deep, tidak pernah putih. */
+  --color-lime: #c8f169; /* sorotan & CTA di kartu gelap */
+  --color-lime-bg: #eefbd3; /* tint kategori esensial / target */
+  --color-lime-fg: #3d5a0f;
+  --color-peach: #ffb48a; /* non-esensial & pengeluaran di grafik */
+  --color-peach-bg: #ffede2;
+  --color-peach-fg: #8a3d12;
+
+  /* Sinyal status */
   --color-alert: #d9455f; /* rose-red: kurs melemah, defisit, danger, error */
   --color-alert-bg: #fbe9ec;
   --color-alert-fg: #7a1f2e;
@@ -85,5 +99,47 @@
 
   body {
     @apply bg-page font-sans text-body text-ink;
+  }
+}
+
+/* Adegan langit di halaman Masuk/Daftar (components/auth/AuthScene). */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-route {
+    animation: auth-route 4.2s linear infinite;
+  }
+  .auth-plane {
+    animation: auth-plane 4.5s ease-in-out infinite alternate;
+  }
+  .auth-pin-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-pin 2.4s ease-out infinite;
+  }
+}
+
+/* -60 = kelipatan pola garis desktop (10+10) dan mobile (6+6), jadi putarannya mulus. */
+@keyframes auth-route {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes auth-plane {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(6px, -8px);
+  }
+}
+
+@keyframes auth-pin {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
   }
 }

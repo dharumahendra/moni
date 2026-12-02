@@ -1,9 +1,10 @@
 import { cn } from "@/lib/cn";
 
-type Accent = "secondary" | "alert" | "warning" | "success" | "stable";
+type Accent = "primary" | "peach" | "alert" | "warning" | "success" | "stable";
 
 const accents: Record<Accent, string> = {
-  secondary: "border-l-secondary",
+  primary: "border-l-primary",
+  peach: "border-l-peach",
   alert: "border-l-alert",
   warning: "border-l-warning",
   success: "border-l-success",
@@ -20,7 +21,7 @@ export function Card({ accent, className, ...props }: CardProps) {
     <div
       className={cn(
         "border border-line bg-surface p-5",
-        accent ? cn("rounded-r-xl border-l-4", accents[accent]) : "rounded-xl",
+        accent ? cn("rounded-r-2xl border-l-4", accents[accent]) : "rounded-2xl",
         className,
       )}
       {...props}
