@@ -345,7 +345,9 @@ export const copy = {
       reached: "Dana sudah terkumpul",
       open: "Lihat target",
       progress: "Progres tabungan target utama",
+      ratesUnavailable: "Progres dalam Rupiah muncul setelah data kurs tersedia.",
     },
+    goalError: "Data target utama gagal dimuat.",
     empty: {
       title: "Belum ada target keberangkatan",
       body: "Buat target pertamamu untuk melihat progres, target harian, dan perkiraan kurs.",
@@ -376,6 +378,8 @@ export const copy = {
       saved: (idr: string) => `Tertabung hari ini ${idr}`,
       progress: "Progres tabungan hari ini",
       cutCost: "Potong biaya",
+      capacity: (idr: string) => `Kemampuan menabungmu ${idr}/hari`,
+      capacityEmpty: "Catat pemasukan untuk melihat kemampuan menabungmu.",
     },
     rate: {
       title: (currency: string) => `${currency} / IDR`,
@@ -383,7 +387,8 @@ export const copy = {
       today: "Hari ini",
       predicted: (days: number) => `+${days} hari`,
       unavailable: "Kurs belum tersedia.",
-      stale: (days: number) => `Kurs terakhir ${days} hari lalu`,
+      stale: (days: number) => `Kurs terakhir diperbarui ${days} hari lalu`,
+      fallback: "Prediksi belum tersedia, memakai kurs terbaru.",
     },
     recent: {
       title: "Transaksi terakhir",
