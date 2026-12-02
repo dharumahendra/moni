@@ -1,6 +1,6 @@
 /** Semua string UI terpusat di sini supaya mudah diganti (bahasa UI: Indonesia). */
 
-import type { CategoryType, CurrencyCode, GoalStatus, SavingStatus } from "@/types/api";
+import type { CategoryType, CurrencyCode, CsvUploadStatus, GoalStatus, SavingStatus } from "@/types/api";
 
 export const copy = {
   appName: "MONI",
@@ -109,6 +109,60 @@ export const copy = {
     emptyFiltered: "Tidak ada transaksi yang cocok dengan filter ini.",
     loading: "Memuat transaksi…",
     loadError: "Transaksi gagal dimuat.",
+  },
+  upload: {
+    dropTitle: "Tarik file CSV ke sini",
+    dropTitleMobile: "Pilih file CSV",
+    dropHint: (max: string) => `atau pilih dari perangkatmu · maksimal ${max}`,
+    dropHintMobile: (max: string) => `maksimal ${max}`,
+    pick: "Pilih file",
+    inputLabel: "File CSV mutasi rekening",
+    selectedLabel: "File terpilih",
+    remove: (name: string) => `Hapus ${name} dari pilihan`,
+    submit: "Unggah",
+    uploading: "Mengunggah…",
+    notCsv: "Pilih file berformat .csv.",
+    tooLarge: (max: string) => `Ukuran file maksimal ${max}.`,
+    errors: {
+      FILE_REQUIRED: "Pilih file CSV dulu.",
+      INVALID_FILE_TYPE: "File harus berformat .csv.",
+      EMPTY_CSV: "File CSV kosong.",
+      FILE_TOO_LARGE: "Ukuran file terlalu besar.",
+      CSV_NO_NEW_TRANSACTIONS: "Tidak ada transaksi baru. Semua baris sudah pernah diunggah atau tidak terbaca.",
+      TOO_MANY_REQUESTS: "Terlalu banyak unggahan. Tunggu sebentar lalu coba lagi.",
+    } as Record<string, string>,
+    headersRead: (headers: string) => `Kolom yang terbaca: ${headers}`,
+    resultTitle: (name: string) => `${name} berhasil diunggah`,
+    result: {
+      inserted: "Transaksi baru",
+      categorized: "Terkategori",
+      uncategorized: "Tanpa kategori",
+      skipped: "Dilewati",
+    },
+    rowErrorsTitle: (count: number) => `${count} baris tidak terbaca`,
+    rowError: (row: number | undefined, message: string) => (row ? `Baris ${row}: ${message}` : message),
+    viewTransactions: "Lihat transaksi",
+    uploadAnother: "Unggah file lain",
+    stepsLabel: "Cara kerja",
+    steps: [
+      { title: "Unduh mutasi", body: "Ekspor mutasi rekening dari m-banking dalam format CSV." },
+      { title: "Unggah file", body: "Kolom tanggal, keterangan, dan nominal dibaca otomatis." },
+      { title: "Periksa hasil", body: "Transaksi dari CSV tidak bisa diubah nominal dan tanggalnya." },
+    ],
+    formatHelp:
+      "Kolom yang dikenali: tanggal (Tanggal/Tgl/Date), keterangan (Keterangan/Uraian/Description), dan nominal (Debit + Kredit, atau Jumlah/Nominal/Amount). Pemisah koma, titik koma, tab, atau | dideteksi otomatis. Baris yang sudah pernah diunggah dilewati.",
+    historyTitle: "Riwayat unggahan",
+    historySubtitle: "Terakhir diunggah",
+    historyEmpty: "Belum ada file yang diunggah.",
+    historyError: "Riwayat unggahan gagal dimuat.",
+    historyMeta: (date: string, count: number) => `${date} · ${count} transaksi`,
+    status: { PROCESSING: "Diproses", COMPLETED: "Selesai", FAILED: "Gagal" } satisfies Record<CsvUploadStatus, string>,
+    deleteLabel: (name: string) => `Hapus ${name}`,
+    deleteTitle: (name: string) => `Hapus ${name}?`,
+    deleteDescription: "Semua transaksi dari file ini ikut terhapus. Tindakan ini tidak bisa dibatalkan.",
+    deleteConfirm: "Hapus file",
+    deleteBack: "Batal",
+    deleting: "Menghapus…",
   },
   transactionForm: {
     preview: {
