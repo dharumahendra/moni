@@ -120,8 +120,8 @@ jobs:
           BACKEND_PORT=3000
           DB_PORT=5432
           CORS_ORIGIN=*
-          JWT_SECRET=ci-access-secret
-          JWT_REFRESH_SECRET=ci-refresh-secret
+          JWT_SECRET=ci-access-secret-dummy-minimal-32-karakter
+          JWT_REFRESH_SECRET=ci-refresh-secret-dummy-minimal-32-karakter
           EOF
 
       - name: Build image dan jalankan backend + ml-service + database
