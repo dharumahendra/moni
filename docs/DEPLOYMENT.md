@@ -123,6 +123,8 @@ Memakai 3 dari kuota register/login (10 per IP per 15 menit).
 
 ## 4. Production
 
+> **Keputusan 2026-12-02: production memakai AWS (EC2 + Docker Compose + RDS), bukan Railway.** Langkah lengkap, checklist rilis, dan rollback ada di [`AWS_MIGRATION.md`](AWS_MIGRATION.md). Bagian 4.1–4.3 di bawah adalah rencana awal untuk Railway dan disimpan sebagai arsip.
+
 ### 4.1 Prasyarat (belum terpenuhi = jangan go-live)
 
 | Prasyarat | Siapa | Status |
@@ -237,14 +239,14 @@ Script hanya memakai API publik, jadi tidak perlu akses database. Register/login
 
 **Status 2026-12-02:**
 - Frontend live di **https://moni-tor.vercel.app** (Vercel project `moni`, root `frontend/`).
-- `NEXT_PUBLIC_API_URL` (Production + Preview) = API staging. Variabel ini ditanam saat build, jadi kalau diubah, frontend harus di-redeploy.
-- `CORS_ORIGIN` staging = `https://moni-tor.vercel.app,http://localhost:5173`.
+- API dipanggil lewat proxy di domain frontend (PR #63): `NEXT_PUBLIC_API_URL=/api/v1` dan `API_PROXY_TARGET` = base URL backend (Railway staging, atau AWS setelah migrasi, lihat [`AWS_MIGRATION.md`](AWS_MIGRATION.md) bagian 7). Keduanya ditanam saat build, jadi kalau diubah, frontend harus di-redeploy.
+- Karena lewat proxy, cookie refresh token jadi first-party di `moni-tor.vercel.app`. Masalah Safari/iOS yang memblokir cookie pihak ketiga tidak berlaku lagi.
+- Backend di belakang dua proxy (Vercel + Railway/Caddy), jadi `TRUST_PROXY=2` supaya rate limit memakai IP user.
+- `CORS_ORIGIN` = `https://moni-tor.vercel.app`: tidak dipakai browser selama lewat proxy, tapi dibutuhkan smoke test dan sebagai cadangan kalau frontend memanggil API langsung.
 - Sudah diuji di Chrome: login, lalu reload penuh → `POST /auth/refresh` 200, sesi bertahan.
-- Belum diuji: Safari/iOS. Safari memblokir cookie pihak ketiga, jadi sesi di sana kemungkinan hilang saat reload (login tetap bisa). Solusinya custom domain satu situs untuk frontend dan backend (mis. `app.<domain>` + `api.<domain>`).
 
 Kalau mengisi variable Vercel dari Windows PowerShell 5.1, jangan pipe nilainya ke `vercel env add`. PowerShell menyisipkan BOM sehingga URL jadi `%EF%BB%BFhttps://...`. Pakai dashboard, atau `cmd /c "vercel env add NAMA production < file.txt"` dengan file tanpa BOM.
 
 
 - Base URL API staging: `https://<STAGING_URL>/api/v1` (kontrak di `docs/API.md`).
-- Frontend (`*.vercel.app`) dan backend (`*.up.railway.app`) berbeda *site*, sehingga cookie refresh token harus `SameSite=None; Secure` (`AUTH_COOKIE_SAMESITE=none`) dan frontend wajib memanggil endpoint `/auth/*` dengan `credentials: 'include'`.
-- Domain frontend harus ada di `CORS_ORIGIN`; origin lain akan ditolak browser.
+- Tanpa proxy (frontend memanggil backend langsung, beda *site*): cookie refresh token harus `SameSite=None; Secure` (`AUTH_COOKIE_SAMESITE=none`, tetap diset di Railway dan AWS sebagai cadangan), frontend wajib memanggil `/auth/*` dengan `credentials: 'include'`, dan domain frontend harus ada di `CORS_ORIGIN`.
