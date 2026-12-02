@@ -1,0 +1,88 @@
+# Deploy MONI di satu EC2: Caddy (HTTPS otomatis) → backend → ml-service. Database di Amazon RDS.
+# Jalankan lewat deploy/aws/deploy.sh (lihat docs/AWS_MIGRATION.md), bukan manual.
+name: moni
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN belum diset di deploy/aws/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  backend:
+    build:
+      context: ../../backend
+      target: production
+    restart: unless-stopped
+    init: true
+    # Tidak di-publish ke host: hanya bisa dijangkau lewat Caddy.
+    expose:
+      - "3000"
+    environment:
+      PORT: 3000
+      TZ: Asia/Jakarta
+      # Caddy satu-satunya proxy di depan backend.
+      TRUST_PROXY: 1
+      GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL belum diset di deploy/aws/.env}
+      DATABASE_SSL_CA_FILE: /certs/rds-global-bundle.pem
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN belum diset di deploy/aws/.env}
+      AUTH_COOKIE_SAMESITE: none
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diset}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET belum diset}
+      INTERNAL_CRON_SECRET: ${INTERNAL_CRON_SECRET:?INTERNAL_CRON_SECRET belum diset}
+      FORECAST_SERVICE_URL: http://ml-service:8000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      # Start pertama menjalankan migrasi + seed ke RDS dulu.
+      start_period: 60s
+    logging: *logging
+
+  ml-service:
+    build:
+      context: ../../ml-service
+      target: production
+    restart: unless-stopped
+    init: true
+    expose:
+      - "8000"
+    environment:
+      PORT: 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+volumes:
+  # Sertifikat Let's Encrypt. Jangan dihapus: Let's Encrypt membatasi penerbitan ulang.
+  caddy-data:
+  caddy-config:
