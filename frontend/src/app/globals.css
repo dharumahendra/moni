@@ -102,6 +102,63 @@
   }
 }
 
+/* Layar memuat baru terlihat setelah 300 ms, supaya cek sesi yang cepat tidak menimbulkan kedipan. */
+.plane-loader-delay {
+  animation: plane-loader-appear 0.2s ease-out 0.3s both;
+}
+
+@keyframes plane-loader-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Indikator memuat (components/ui/PlaneLoader): pesawat terbang ke kanan mengisi bar, lalu memudar dan mengulang. */
+@media (prefers-reduced-motion: no-preference) {
+  .plane-loader-fill {
+    animation: plane-loader-fill 1.8s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+  }
+  .plane-loader-plane {
+    animation: plane-loader-plane 1.8s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+  }
+}
+
+@keyframes plane-loader-fill {
+  0% {
+    scale: 0 1;
+    opacity: 1;
+  }
+  80% {
+    scale: 1 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1 1;
+    opacity: 0;
+  }
+}
+
+@keyframes plane-loader-plane {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    left: 100%;
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
 /* Adegan langit di halaman Masuk/Daftar (components/auth/AuthScene). */
 @media (prefers-reduced-motion: no-preference) {
   .auth-route {

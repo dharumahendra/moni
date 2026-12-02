@@ -2,14 +2,14 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { PlaneLoader } from "@/components/ui";
 import { safeNextPath, useAuth } from "@/lib/auth";
 import { HOME_PATH } from "@/lib/routes";
 
 function FullPageLoader() {
   return (
-    <div role="status" className="flex flex-1 items-center justify-center p-8 text-muted">
-      <span className="mr-3 size-5 animate-spin rounded-full border-2 border-line border-t-primary" aria-hidden />
-      Memuat…
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-page p-8">
+      <PlaneLoader className="plane-loader-delay" />
     </div>
   );
 }
