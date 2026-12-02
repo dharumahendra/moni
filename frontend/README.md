@@ -54,7 +54,8 @@ Karena itu di Vercel API dipanggil lewat domain frontend sendiri: `next.config.t
 - Env Vercel: `NEXT_PUBLIC_API_URL=/api/v1`, `API_PROXY_TARGET=https://backend-staging-27ff6ecf.up.railway.app/api/v1`.
   Keduanya dibaca saat build, jadi redeploy setelah mengubahnya.
 - Backend menerima request dari server Vercel, jadi ada satu proxy tambahan: `TRUST_PROXY` backend perlu dinaikkan
-  (Railway + Vercel = 2) supaya rate limit per IP tetap memakai IP user, bukan IP Vercel.
+  (Railway + Vercel = 2, atau AWS: Caddy + Vercel = 2) supaya rate limit per IP tetap memakai IP user, bukan IP Vercel.
+  Untuk backend di AWS, `API_PROXY_TARGET` diganti ke domain API AWS; lihat `docs/AWS_MIGRATION.md` bagian 7.
 - Dengan proxy, request dari browser tidak lintas domain lagi, jadi CORS tidak diperlukan untuk domain ini.
 
 Tanpa proxy (memanggil backend langsung), atur seperti berikut.
