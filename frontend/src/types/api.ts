@@ -96,3 +96,71 @@ export type TransactionFilters = {
   type?: TransactionType;
   categoryId?: string;
 };
+
+// Dashboard (FR-08), Smart Alert (FR-10/11), Upload CSV (FR-04).
+export type AlertType = "DEFICIT_RISK" | "RATE_WEAKENING" | "OVERSPENDING";
+
+export type AlertRecommendation = {
+  id: string;
+  categoryId: string;
+  categoryName: string | null;
+  categoryType: CategoryType | null;
+  /** Potongan per bulan (IDR), string desimal. */
+  cutAmount: string;
+};
+
+export type Alert = {
+  id: string;
+  goalId: string;
+  type: AlertType;
+  message: string;
+  /** ISO datetime */
+  date: string;
+  isRead: boolean;
+  recommendations: AlertRecommendation[];
+};
+
+export type GoalDashboard = {
+  goal: Goal;
+  /** null kalau kalkulasi tidak tersedia (target dibatalkan, kurs belum ada); lihat `warnings`. */
+  status: SavingStatus | null;
+  reasons: string[];
+  progress: { collectedIdr: string; targetIdr: string; remainingIdr: string; percentage: number } | null;
+  dailyTarget: string | null;
+  daysRemaining: number | null;
+  savingCapacityPerDay: string | null;
+  latestRate: { currency: string; date: string; rate: string; idrPerUnit: string | number; staleDays: number } | null;
+  ratePrediction: {
+    rate: string;
+    idrPerUnit: string | number;
+    changePercent: number;
+    horizonDays: number;
+    model: string | null;
+    mape: number | null;
+    fallback: boolean;
+  } | null;
+  recentTransactions: Transaction[];
+  activeAlerts: Alert[];
+  warnings: { code: string; message: string }[];
+};
+
+export type CsvUploadStatus = "PROCESSING" | "COMPLETED" | "FAILED";
+
+export type CsvUpload = {
+  id: string;
+  fileName: string;
+  status: CsvUploadStatus;
+  uploadedAt: string;
+  transactionCount: number;
+};
+
+export type CsvUploadResult = {
+  uploadId: string;
+  fileName: string;
+  status: CsvUploadStatus;
+  inserted: number;
+  categorized: number;
+  uncategorized: number;
+  skipped: number;
+  errors: { row?: number; line?: number; message: string }[];
+};

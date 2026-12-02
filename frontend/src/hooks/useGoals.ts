@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/lib/api";
+import { dashboardKeys } from "./queryKeys";
 import type { Goal, GoalInput } from "@/types/api";
 
 /** "open" = default API (ACTIVE + ACHIEVED), "CANCELLED" = yang dibatalkan. */
@@ -54,6 +55,7 @@ function useSyncGoals() {
     if (cancelledId) {
       queryClient.setQueryData<Goal[]>(goalKeys.list("open"), (list) => list?.filter((g) => g.id !== cancelledId));
     }
+    void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     return queryClient.invalidateQueries({ queryKey: goalKeys.all });
   };
 }

@@ -4,6 +4,8 @@ import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryCli
 import { request, requestPage } from "@/lib/api";
 import type { Category, PageMeta, Transaction, TransactionFilters, TransactionInput } from "@/types/api";
 
+import { dashboardKeys } from "./queryKeys";
+
 export const PER_PAGE = 20;
 
 export const transactionKeys = {
@@ -72,6 +74,7 @@ export function useCreateTransaction() {
       (await request<{ transaction: Transaction }>({ url: "/transactions", method: "POST", data: input })).transaction,
     onSuccess: (transaction) => {
       queryClient.setQueryData(transactionKeys.detail(transaction.id), transaction);
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       return queryClient.invalidateQueries({ queryKey: transactionKeys.lists, refetchType: "all" });
     },
   });
@@ -89,6 +92,7 @@ export function useUpdateTransaction(id: string) {
       queryClient.setQueryData(transactionKeys.detail(transaction.id), transaction);
       editLists((items) => items.map((item) => (item.id === transaction.id ? transaction : item)));
       void queryClient.invalidateQueries({ queryKey: transactionKeys.lists });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -103,6 +107,7 @@ export function useDeleteTransaction() {
       editLists((items) => items.filter((item) => item.id !== id));
       queryClient.removeQueries({ queryKey: transactionKeys.detail(id) });
       void queryClient.invalidateQueries({ queryKey: transactionKeys.lists });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
