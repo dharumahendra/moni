@@ -15,16 +15,26 @@ export function useGoalDashboard(goalId: string | undefined) {
   });
 }
 
-/** Transaksi satu bulan (maks 100) untuk ringkasan pengeluaran. */
+/** Batas aman jumlah halaman (×100 transaksi) untuk ringkasan satu bulan. */
+const MAX_MONTH_PAGES = 10;
+
+/** Semua transaksi satu bulan untuk ringkasan (pemasukan, pengeluaran, per jenis kategori). */
 export function useMonthTransactions(month: string) {
   return useQuery({
     queryKey: dashboardKeys.month(month),
     queryFn: async () => {
-      const page = await requestPage<{ transactions: Transaction[] }>({
-        url: "/transactions",
-        params: { ...monthRange(month), page: 1, perPage: 100 },
-      });
-      return { transactions: page.data.transactions, total: page.meta.total };
+      const transactions: Transaction[] = [];
+      let total = 0;
+      for (let page = 1; page <= MAX_MONTH_PAGES; page++) {
+        const res = await requestPage<{ transactions: Transaction[] }>({
+          url: "/transactions",
+          params: { ...monthRange(month), page, perPage: 100 },
+        });
+        transactions.push(...res.data.transactions);
+        total = res.meta.total;
+        if (transactions.length >= total || res.data.transactions.length === 0) break;
+      }
+      return { transactions, total };
     },
   });
 }

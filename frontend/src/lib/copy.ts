@@ -86,6 +86,8 @@ export const copy = {
     SGD: "Dolar Singapura",
   } satisfies Record<CurrencyCode, string>,
   transactions: {
+    difference: "Selisih",
+    summaryLabel: (month: string) => `Ringkasan ${month}`,
     newTransaction: "Catat transaksi",
     editTitle: "Ubah transaksi",
     periodLabel: "Periode",
