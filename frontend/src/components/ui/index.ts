@@ -4,6 +4,7 @@ export { Button, buttonClass, type ButtonProps } from "./Button";
 export { Card, CardTitle } from "./Card";
 export { Input, type InputProps } from "./Input";
 export { PasswordInput } from "./PasswordInput";
+export { PlaneLoader } from "./PlaneLoader";
 export { ProgressBar } from "./ProgressBar";
 export { SegmentedTabs, type SegmentedOption } from "./SegmentedTabs";
 export { Select, type SelectProps } from "./Select";
