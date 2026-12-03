@@ -43,12 +43,30 @@ const burnDownChart = (meta: Record<string, unknown> = {}) => ({
 
 const chartOk: Reply = { status: 200, data: { data: { burnDownChart: burnDownChart() } } };
 
-function serve(dashboardResponse: Reply, goals: unknown[] = [goal], burnDownResponse: Reply = chartOk) {
+const rateHistory = {
+  baseCurrency: "IDR",
+  currency: "AUD",
+  days: 30,
+  points: [
+    { date: "2026-11-03", rate: "0.0000965", idrPerUnit: 10360.5 },
+    { date: "2026-11-17", rate: "0.0000980", idrPerUnit: 10204.1 },
+    { date: "2026-11-30", rate: "0.0001", idrPerUnit: 10000 },
+  ],
+  changePercent: -3.48,
+};
+
+function serve(
+  dashboardResponse: Reply,
+  goals: unknown[] = [goal],
+  burnDownResponse: Reply = chartOk,
+  historyResponse: Reply = { status: 404, data: errorBody("NOT_FOUND", "x") },
+) {
   return mockApi((config) => {
     if (config.url === "/auth/refresh") return { status: 200, data: sessionBody() };
     if (config.url === "/goals") return { status: 200, data: { data: { goals }, meta: { page: 1, perPage: 100, total: goals.length } } };
     if (config.url === "/goals/g1/dashboard") return dashboardResponse;
     if (config.url === "/goals/g1/burn-down-chart") return burnDownResponse;
+    if (config.url === "/exchange-rates/history") return historyResponse;
     if (config.url === "/transactions") return { status: 200, data: transactionPage([]) };
     return { status: 404, data: errorBody("NOT_FOUND", "x") };
   });
@@ -143,6 +161,28 @@ describe("DashboardView (state §6.9)", () => {
     });
     renderWithProviders(<DashboardView />);
     expect(await screen.findByText("Grafik muncul setelah data kurs tersedia.")).toBeInTheDocument();
+  });
+
+  it("kartu Kurs: sparkline riwayat 30 hari + prediksi", async () => {
+    const calls = serve({ status: 200, data: { data: { dashboard: dashboard() } } }, [goal], chartOk, {
+      status: 200,
+      data: { data: rateHistory },
+    });
+    renderWithProviders(<DashboardView />);
+    expect(
+      await screen.findByRole("img", {
+        name: "Kurs AUD 30 hari terakhir, dari Rp 10.361 ke Rp 10.000, prediksi 7 hari Rp 10.100",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("30 hari terakhir −3,5%")).toHaveClass("text-success-fg");
+    expect(calls.find((c) => c.url === "/exchange-rates/history")?.params).toEqual({ target: "AUD", days: 30 });
+  });
+
+  it("kartu Kurs tanpa riwayat → batang hari ini vs prediksi", async () => {
+    serve({ status: 200, data: { data: { dashboard: dashboard() } } });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByText("Hari ini · Rp 10.000")).toBeInTheDocument();
+    expect(screen.getByText("+7 hari · Rp 10.100")).toBeInTheDocument();
   });
 
   it("dashboard target gagal dimuat → pesan + coba lagi", async () => {

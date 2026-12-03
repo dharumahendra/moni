@@ -395,6 +395,10 @@ export const copy = {
       unavailable: "Kurs belum tersedia.",
       stale: (days: number) => `Kurs terakhir diperbarui ${days} hari lalu`,
       fallback: "Prediksi belum tersedia, memakai kurs terbaru.",
+      history: (days: number, pct: string) => `${days} hari terakhir ${pct}`,
+      sparklineLabel: (currency: string, days: number, from: string, to: string) =>
+        `Kurs ${currency} ${days} hari terakhir, dari ${from} ke ${to}`,
+      sparklinePrediction: (days: number, value: string) => `, prediksi ${days} hari ${value}`,
     },
     recent: {
       title: "Transaksi terakhir",

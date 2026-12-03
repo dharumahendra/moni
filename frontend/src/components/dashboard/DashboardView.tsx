@@ -5,6 +5,7 @@ import { IconCalendarEvent, IconPigMoney, IconReceipt, IconTarget } from "@table
 import { goalTitle } from "@/components/goals/goalText";
 import { Banner, Button, buttonClass } from "@/components/ui";
 import { useBurnDownChart, useGoalDashboard, useMonthTransactions, useRecentTransactions } from "@/hooks/useDashboard";
+import { useRateHistory } from "@/hooks/useExchangeRates";
 import { useGoals } from "@/hooks/useGoals";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
@@ -43,6 +44,7 @@ export function DashboardView() {
   const goal = primaryGoal(goals.data);
   const dashboard = useGoalDashboard(goal?.id);
   const burnDown = useBurnDownChart(goal?.id);
+  const rateHistory = useRateHistory(goal?.targetCurrency);
   const monthTx = useMonthTransactions(month);
   const recent = useRecentTransactions();
 
@@ -171,7 +173,7 @@ export function DashboardView() {
                 <DailyTargetCard data={data} savedToday={todayNet} />
               </div>
               <div className="flex flex-col max-lg:order-6">
-                <RateCard data={data} />
+                <RateCard data={data} history={rateHistory.data} historyLoading={rateHistory.isPending} />
               </div>
               <div className="flex flex-col max-lg:order-4 lg:col-span-2 xl:col-span-1">
                 <RecentCard transactions={recent.data} />
