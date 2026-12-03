@@ -39,6 +39,17 @@ describe("UploadView", () => {
     expect(history.getByText(/42 transaksi/)).toBeInTheDocument();
   });
 
+  it("riwayat sedang dimuat → label memuat riwayat, bukan target", async () => {
+    mockApi((config) => {
+      if (config.url === "/auth/refresh") return { status: 200, data: sessionBody() };
+      if (config.url === "/csv-uploads") return new Promise(() => {});
+      return { status: 404, data: errorBody("NOT_FOUND", "x") };
+    });
+    renderWithProviders(<UploadView />);
+    const history = within(await screen.findByRole("region", { name: "Riwayat unggahan" }));
+    expect(history.getByRole("status")).toHaveTextContent("Memuat riwayat unggahan…");
+  });
+
   it("menolak file bukan .csv sebelum dikirim", async () => {
     const calls = serve(() => ({ status: 500 }));
     renderWithProviders(<UploadView />);

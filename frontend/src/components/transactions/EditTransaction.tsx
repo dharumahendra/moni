@@ -44,9 +44,11 @@ function Notice({ message, children }: { message: string; children?: React.React
 export function EditTransaction() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const transaction = useTransaction(id);
-  const updateTransaction = useUpdateTransaction(id);
   const deleteTransaction = useDeleteTransaction();
+  // Halaman tetap ter-mount (Activity) setelah pindah; jangan ambil lagi transaksi yang baru dihapus (404).
+  const deleted = deleteTransaction.isSuccess && deleteTransaction.variables === id;
+  const transaction = useTransaction(id, { enabled: !deleted });
+  const updateTransaction = useUpdateTransaction(id);
   const form = useFormReset();
   const [confirmDelete, setConfirmDelete] = useState(false);
 

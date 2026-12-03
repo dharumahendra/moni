@@ -52,7 +52,7 @@ export function CsvHistory({
       <div className="mt-3 border-t border-line">
         {uploads.isPending ? (
           <div role="status" className="flex flex-col gap-3 py-3">
-            <span className="sr-only">{copy.goals.loading}</span>
+            <span className="sr-only">{t.historyLoading}</span>
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-10 animate-pulse rounded-xl bg-neutral-bg" />
             ))}
