@@ -293,6 +293,7 @@ Menghapus upload **beserta seluruh transaksi CSV-nya**. Transaksi manual tidak t
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/exchange-rates/latest` | Kurs terbaru per pasangan mata uang dari tabel `exchange_rates` (diisi cron) |
+| GET | `/exchange-rates/history?target=JPY&days=30` | Riwayat kurs satu mata uang untuk sparkline (publik). `days` 2–730, default 30 (hari kalender, WIB). Response `{ baseCurrency, currency, days, points: [{ date, rate, idrPerUnit }], changePercent }`. `idrPerUnit` = rupiah per 1 unit (number). `changePercent` dari titik pertama ke terakhir; positif = rupiah melemah, `null` kalau titik < 2. Kurs tidak terbit di akhir pekan/libur, jadi titik bisa lebih sedikit dari `days`. `400 UNKNOWN_CURRENCY` / `VALIDATION_ERROR` |
 | POST | `/internal/cron/fetch-exchange-rate` | Trigger manual penarikan kurs. Bukan untuk frontend — butuh header `x-internal-cron-secret` kalau `INTERNAL_CRON_SECRET` diset (salah → `401 UNAUTHORIZED`). Di production tanpa secret, endpoint ditutup: `503 CRON_SECRET_NOT_CONFIGURED` |
 | POST | `/internal/cron/backfill-exchange-rate` | Isi histori kurs (data forecast FR-06). Body opsional `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`, default 2 tahun terakhir. Idempotent. Header secret sama seperti di atas |
 

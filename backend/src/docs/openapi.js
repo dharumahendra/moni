@@ -648,6 +648,37 @@ const paths = {
       },
     },
   },
+  '/exchange-rates/history': {
+    get: {
+      tags: ['Kurs'],
+      summary: 'Riwayat kurs satu mata uang (sparkline)',
+      description: 'N hari kalender terakhir (WIB). Kurs tidak terbit di akhir pekan/libur, jadi jumlah titik bisa lebih sedikit dari `days`.',
+      parameters: [
+        { name: 'target', in: 'query', required: true, schema: { type: 'string', enum: SUPPORTED_CURRENCIES } },
+        query('days', { type: 'integer', minimum: 2, maximum: 730, default: 30 }),
+      ],
+      responses: {
+        200: ok('Riwayat kurs', {
+          baseCurrency: { type: 'string', example: 'IDR' },
+          currency: { type: 'string', enum: SUPPORTED_CURRENCIES },
+          days: { type: 'integer', example: 30 },
+          points: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                date: date('2026-12-01'),
+                rate: { type: 'string', description: 'Mata uang tujuan per 1 IDR', example: '0.00008' },
+                idrPerUnit: { type: 'number', description: 'Rupiah per 1 unit mata uang tujuan', example: 12500 },
+              },
+            },
+          },
+          changePercent: nullable({ type: 'number', description: 'Perubahan idrPerUnit titik pertama → terakhir; positif = rupiah melemah', example: 1.25 }),
+        }),
+        400: errorResponse('`target` kosong/tidak dipantau, atau `days` di luar 2–730', ['VALIDATION_ERROR', 'UNKNOWN_CURRENCY']),
+      },
+    },
+  },
   '/exchange-rates/forecast': {
     get: {
       tags: ['Kurs'],
