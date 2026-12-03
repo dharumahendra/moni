@@ -86,6 +86,19 @@
       transform: translateX(-20px);
     }
   }
+
+  --animate-step-check: step-check 320ms ease-out;
+
+  @keyframes step-check {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
 }
 
 @theme inline {
@@ -222,5 +235,87 @@
     background-image: radial-gradient(circle, rgb(52 116 198 / 0.18) 1.2px, transparent 1.5px);
     background-size: 24px 24px;
     background-position: 0 0;
+  }
+}
+
+/* Wizard Target: transisi antar-langkah lewat View Transitions. */
+.wizard-card {
+  view-transition-name: wizard-card;
+}
+.wizard-stepper {
+  view-transition-name: wizard-stepper;
+}
+.wizard-step {
+  view-transition-name: wizard-step;
+}
+.wizard-actions {
+  view-transition-name: wizard-actions;
+}
+
+/* Browser dengan View Transitions tidak perlu animasi masuk cadangan. */
+@supports (view-transition-name: none) {
+  .wizard-step {
+    animation: none;
+  }
+}
+
+::view-transition-group(wizard-card),
+::view-transition-group(wizard-step),
+::view-transition-group(wizard-actions) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Latar kartu ikut tinggi grup, jadi tingginya berubah halus. */
+::view-transition-old(wizard-card),
+::view-transition-new(wizard-card) {
+  height: 100%;
+  animation-duration: 340ms;
+}
+
+/* Stepper tampil langsung (live) supaya animasi garis dan centang terlihat. */
+::view-transition-old(wizard-stepper) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(wizard-stepper) {
+  animation: none;
+}
+
+::view-transition-old(wizard-step) {
+  animation: wizard-out 180ms ease-in both;
+}
+::view-transition-new(wizard-step) {
+  animation: wizard-in 340ms cubic-bezier(0.2, 0, 0, 1) 60ms both;
+}
+:root[data-wizard-dir="back"]::view-transition-old(wizard-step) {
+  animation-name: wizard-out-back;
+}
+:root[data-wizard-dir="back"]::view-transition-new(wizard-step) {
+  animation-name: wizard-in-back;
+}
+
+@keyframes wizard-out {
+  to {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@keyframes wizard-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes wizard-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes wizard-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
   }
 }
