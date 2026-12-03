@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconPlus } from "@tabler/icons-react";
-import { buttonClass } from "@/components/ui";
+import { BrandMark, buttonClass } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
@@ -15,12 +15,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 function Logo({ className }: { className?: string }) {
   return (
     <Link href="/dashboard" className={cn("flex items-center gap-2.5 rounded-lg", focusRing, className)}>
-      <span
-        aria-hidden
-        className="flex size-9 items-center justify-center rounded-[10px] bg-linear-to-br from-primary-hover to-primary text-[20px] font-extrabold text-white"
-      >
-        M
-      </span>
+      <BrandMark className="size-9" />
       <span className="text-[22px] font-extrabold tracking-wide text-primary">MONI</span>
     </Link>
   );
