@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { Prisma } from '@prisma/client';
 import { signAccessToken } from '../src/lib/jwt.js';
+import { todayInJakarta } from '../src/validators/common.js';
 import { healthyDb, testAuthConfig } from './helpers.js';
 
 const originalFetch = global.fetch;
@@ -24,6 +26,59 @@ describe('GET /api/v1/exchange-rates/latest', () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.data.length, 2);
     assert.equal(res.body.data[0].targetCurrency, 'AUD');
+  });
+});
+
+describe('GET /api/v1/exchange-rates/history', () => {
+  const rows = [
+    { date: new Date('2026-11-30T00:00:00Z'), rate: new Prisma.Decimal('0.000100000000') }, // Rp10.000
+    { date: new Date('2026-12-01T00:00:00Z'), rate: new Prisma.Decimal('0.000080000000') }, // Rp12.500
+  ];
+
+  function buildApp(findMany) {
+    return createApp({ db: healthyDb, prisma: { exchangeRate: { findMany } }, config: { env: 'test', auth: testAuthConfig } });
+  }
+
+  test('publik: titik kurs urut tanggal + idrPerUnit number + perubahan persen', async () => {
+    let query;
+    const res = await request(
+      buildApp(async (args) => {
+        query = args;
+        return rows;
+      }),
+    ).get('/api/v1/exchange-rates/history?target=usd&days=7');
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data, {
+      baseCurrency: 'IDR',
+      currency: 'USD',
+      days: 7,
+      points: [
+        { date: '2026-11-30', rate: '0.0001', idrPerUnit: 10000 },
+        { date: '2026-12-01', rate: '0.00008', idrPerUnit: 12500 },
+      ],
+      changePercent: 25, // rupiah melemah 25%
+    });
+    assert.equal(query.where.targetCurrency, 'USD');
+    assert.deepEqual(query.orderBy, { date: 'asc' });
+    // Rentang 7 hari kalender: dari hari ini (WIB) − 6 hari.
+    const today = Date.parse(`${todayInJakarta()}T00:00:00Z`);
+    assert.equal(query.where.date.gte.getTime(), today - 6 * 86_400_000);
+  });
+
+  test('kurang dari dua titik → changePercent null; default 30 hari', async () => {
+    const res = await request(buildApp(async () => rows.slice(0, 1))).get('/api/v1/exchange-rates/history?target=USD');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.days, 30);
+    assert.equal(res.body.data.changePercent, null);
+  });
+
+  test('mata uang tidak dipantau → 400 UNKNOWN_CURRENCY; days di luar batas → 400', async () => {
+    const app = buildApp(async () => rows);
+    assert.equal((await request(app).get('/api/v1/exchange-rates/history?target=XYZ')).body.error.code, 'UNKNOWN_CURRENCY');
+    assert.equal((await request(app).get('/api/v1/exchange-rates/history?target=USD&days=1')).status, 400);
+    assert.equal((await request(app).get('/api/v1/exchange-rates/history?target=USD&days=731')).status, 400);
+    assert.equal((await request(app).get('/api/v1/exchange-rates/history')).status, 400);
   });
 });
 

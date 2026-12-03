@@ -14,6 +14,17 @@ export const forecastQuerySchema = z.object({
   window: z.coerce.number().int().min(2).max(60).default(7),
 });
 
+// Riwayat kurs untuk sparkline: N hari kalender terakhir (kurs tidak terbit di akhir pekan/libur,
+// jadi jumlah titik bisa lebih sedikit dari `days`).
+export const historyQuerySchema = z.object({
+  target: z
+    .string({ error: 'target wajib diisi (contoh: AUD)' })
+    .trim()
+    .min(1, 'target wajib diisi (contoh: AUD)')
+    .transform((value) => value.toUpperCase()),
+  days: z.coerce.number().int().min(2).max(730).default(30),
+});
+
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD');
 const formatDate = (date) => date.toISOString().slice(0, 10);
 
