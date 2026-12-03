@@ -144,6 +144,29 @@ export type GoalDashboard = {
   warnings: { code: string; message: string }[];
 };
 
+/** Satu titik harian burn-down. Nilai = sisa kebutuhan dana (IDR, rupiah bulat); null di luar rentang garisnya. */
+export type BurnDownPoint = { date: string; ideal: number | null; actual: number | null; projected: number | null };
+
+export type BurnDownChart = {
+  series: BurnDownPoint[];
+  meta: {
+    unit: "IDR";
+    currency: string;
+    targetAmount: string;
+    targetDate: string;
+    startDate: string;
+    today: string;
+    range: "30d" | "90d" | "all";
+    status: SavingStatus;
+    /** null kalau belum ada pemasukan tercatat. */
+    savingCapacityPerDay: string | null;
+    projectedShortfallIdr: number;
+    projectedCompletionDate: string | null;
+    projectedOnTime: boolean;
+    forecast: { model: string | null; fallback: boolean };
+  };
+};
+
 export type CsvUploadStatus = "PROCESSING" | "COMPLETED" | "FAILED";
 
 export type CsvUpload = {

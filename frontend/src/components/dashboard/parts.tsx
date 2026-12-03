@@ -1,12 +1,15 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { IconArrowRight, IconScissors } from "@tabler/icons-react";
 import { RateChangeBadge, StatusBadge, rateTrend } from "@/components/moni/badges";
 import { goalTitle } from "@/components/goals/goalText";
 import { CategoryIcon, transactionTone } from "@/components/transactions/categoryIcon";
 import { signedAmount, transactionTitle } from "@/components/transactions/TransactionRow";
+import { Button } from "@/components/ui";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
-import type { BurnDownMonth, MonthTotals } from "@/lib/dashboard";
+import { burnDownMonths, type MonthTotals } from "@/lib/dashboard";
 import {
   formatCurrency,
   formatDate,
@@ -17,7 +20,7 @@ import {
   formatPercent,
   monthShort,
 } from "@/lib/format";
-import type { GoalDashboard, Transaction } from "@/types/api";
+import type { BurnDownChart, GoalDashboard, Transaction } from "@/types/api";
 
 const t = copy.dashboard;
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -192,10 +195,102 @@ function LegendDot({ className, label }: { className: string; label: string }) {
   );
 }
 
-export function BurnDownCard({ goal, months }: { goal: string; months: BurnDownMonth[] }) {
+function PlanTick() {
+  return <span aria-hidden className="block w-3 border-t-2 border-dashed border-ink" />;
+}
+
+export function BurnDownCard({
+  goal,
+  chart,
+  error,
+  onRetry,
+}: {
+  goal: string;
+  chart: BurnDownChart | undefined;
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const months = chart ? burnDownMonths(chart) : [];
   const first = months[0]?.month;
   const last = months.at(-1)?.month;
-  const currentIndex = months.findIndex((m) => m.current);
+  const meta = chart?.meta;
+
+  let body: ReactNode;
+  if (error) {
+    const noRates = error instanceof ApiError && error.code === "RATES_UNAVAILABLE";
+    body = (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
+        <p className="text-body text-muted">{noRates ? t.burnDown.ratesUnavailable : t.burnDown.loadError}</p>
+        {!noRates && (
+          <Button size="sm" variant="secondary" onClick={onRetry}>
+            {copy.retry}
+          </Button>
+        )}
+      </div>
+    );
+  } else if (!chart) {
+    body = <div aria-hidden className="h-37.5 animate-pulse rounded-xl bg-neutral-bg motion-reduce:animate-none sm:h-50" />;
+  } else {
+    body = (
+      <>
+        <div role="img" aria-label={t.burnDown.chartLabel(goal)} className="flex h-37.5 items-end gap-1.5 sm:h-50 sm:gap-2.5">
+          {months.map((m) => (
+            <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+              <div className="relative flex w-full max-w-[30px] flex-1 items-end">
+                <div
+                  className={cn(
+                    "w-full overflow-hidden rounded-t-md",
+                    m.kind === "current" ? "bg-primary-deep" : m.kind === "future" ? "bg-primary-bg" : "bg-primary",
+                  )}
+                  style={{ height: `${Math.max(m.height, 1.5)}%` }}
+                >
+                  {m.kind === "current" && <div className="h-2.5 bg-lime" />}
+                </div>
+                {m.plannedHeight !== null && (
+                  <span
+                    aria-hidden
+                    className="absolute -inset-x-1 border-t-2 border-dashed border-ink"
+                    style={{ bottom: `${m.plannedHeight}%` }}
+                  />
+                )}
+              </div>
+              <span className={cn("text-[11px]", m.kind === "current" ? "font-bold text-primary-deep" : "font-medium text-muted")}>
+                {monthShort(m.month)}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {meta && (
+          <p className={cn("text-caption", meta.projectedOnTime ? "text-success-fg" : "text-warning-fg")}>
+            {meta.projectedOnTime && meta.projectedCompletionDate
+              ? t.burnDown.onTime(formatDate(meta.projectedCompletionDate))
+              : t.burnDown.shortfall(formatIDR(meta.projectedShortfallIdr))}
+          </p>
+        )}
+
+        <table className="sr-only">
+          <caption>{t.burnDown.chartLabel(goal)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.burnDown.monthCol}</th>
+              <th scope="col">{t.burnDown.remainingCol}</th>
+              <th scope="col">{t.burnDown.plannedCol}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((m) => (
+              <tr key={m.month}>
+                <th scope="row">{formatMonth(m.month)}</th>
+                <td>{m.kind === "future" ? t.burnDown.projectedValue(formatIDR(m.remaining)) : formatIDR(m.remaining)}</td>
+                <td>{m.planned === null ? "–" : formatIDR(m.planned)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  }
 
   return (
     <section className={cn(cardClass, "flex flex-1 flex-col gap-4 p-5 md:p-6")}>
@@ -208,58 +303,19 @@ export function BurnDownCard({ goal, months }: { goal: string; months: BurnDownM
             </p>
           )}
         </div>
-        <div aria-hidden className="flex flex-wrap gap-3.5 text-caption text-muted max-sm:hidden">
-          <LegendDot className="bg-primary" label={t.burnDown.planned} />
-          <LegendDot className="bg-primary-deep" label={t.burnDown.current} />
-          <LegendDot className="bg-primary-bg ring-1 ring-line" label={t.burnDown.projected} />
-        </div>
+        {chart && (
+          <div aria-hidden className="flex flex-wrap items-center gap-3.5 text-caption text-muted max-sm:hidden">
+            <LegendDot className="bg-primary" label={t.burnDown.actual} />
+            <LegendDot className="bg-primary-deep" label={t.burnDown.current} />
+            <LegendDot className="bg-primary-bg ring-1 ring-line" label={t.burnDown.projected} />
+            <span className="flex items-center gap-1.5">
+              <PlanTick />
+              {t.burnDown.planned}
+            </span>
+          </div>
+        )}
       </div>
-
-      <div role="img" aria-label={t.burnDown.chartLabel(goal)} className="flex h-37.5 items-end gap-1.5 sm:h-50 sm:gap-2.5">
-        {months.map((m, i) => {
-          const value = m.current ? (m.actual ?? m.planned) : m.planned;
-          const future = currentIndex >= 0 ? i > currentIndex : false;
-          return (
-            <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-              <div className="flex w-full max-w-[30px] flex-1 items-end">
-                <div
-                  className={cn(
-                    "w-full overflow-hidden rounded-t-md",
-                    m.current ? "bg-primary-deep" : future ? "bg-primary-bg" : "bg-primary",
-                  )}
-                  style={{ height: `${Math.max(value, 1.5)}%` }}
-                >
-                  {m.current && <div className="h-2.5 bg-lime" />}
-                </div>
-              </div>
-              <span className={cn("text-[11px]", m.current ? "font-bold text-primary-deep" : "font-medium text-muted")}>
-                {monthShort(m.month)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <table className="sr-only">
-        <caption>{t.burnDown.chartLabel(goal)}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.burnDown.monthCol}</th>
-            <th scope="col">{t.burnDown.remainingCol}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((m) => (
-            <tr key={m.month}>
-              <th scope="row">{formatMonth(m.month)}</th>
-              <td>
-                {t.burnDown.plannedValue(m.planned)}
-                {m.actual !== undefined && `, ${t.burnDown.actualValue(m.actual)}`}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {body}
     </section>
   );
 }

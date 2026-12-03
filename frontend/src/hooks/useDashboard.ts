@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { request, requestPage } from "@/lib/api";
 import { monthRange } from "@/lib/format";
-import type { GoalDashboard, Transaction } from "@/types/api";
+import type { BurnDownChart, GoalDashboard, Transaction } from "@/types/api";
 import { dashboardKeys } from "./queryKeys";
 
 /** Satu request untuk kartu progres, target harian, kurs, dan peringatan sebuah target (FR-08). */
@@ -11,6 +11,17 @@ export function useGoalDashboard(goalId: string | undefined) {
   return useQuery({
     queryKey: dashboardKeys.goal(goalId ?? ""),
     queryFn: async () => (await request<{ dashboard: GoalDashboard }>({ url: `/goals/${goalId}/dashboard` })).dashboard,
+    enabled: Boolean(goalId),
+  });
+}
+
+/** Seri harian burn-down (FR-09) sejak awal target; dikelompokkan per bulan di `lib/dashboard`. */
+export function useBurnDownChart(goalId: string | undefined) {
+  return useQuery({
+    queryKey: dashboardKeys.burnDown(goalId ?? ""),
+    queryFn: async () =>
+      (await request<{ burnDownChart: BurnDownChart }>({ url: `/goals/${goalId}/burn-down-chart`, params: { range: "all" } }))
+        .burnDownChart,
     enabled: Boolean(goalId),
   });
 }
