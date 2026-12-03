@@ -234,6 +234,7 @@ Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supa
 | Browser: error CORS | Origin frontend tidak ada di `CORS_ORIGIN` | Tambahkan, lalu `deploy.sh` |
 | Build berhenti / `Killed` | Memori habis | Pakai `t3.small` atau tambah swap |
 | Login dari banyak user cepat kena `429 TOO_MANY_REQUESTS` (cek bagian 7 langkah 3 gagal) | Backend melihat IP Vercel, bukan IP user | Pastikan `TRUST_PROXY=2` dan blok `trusted_proxies` ada di Caddyfile. Kalau Vercel ternyata menambah lebih dari satu IP di `X-Forwarded-For`, coba `TRUST_PROXY=3` di `deploy/aws/.env`, `deploy.sh`, lalu ulangi cek |
+| Halaman `https://<API_DOMAIN>/login` 404 dari backend setelah Caddyfile berubah | Container Caddy masih memegang Caddyfile lama | `deploy.sh` sekarang selalu membuat ulang Caddy; manual: `docker compose -f deploy/aws/docker-compose.yml --env-file deploy/aws/.env up -d --force-recreate --no-deps caddy` |
 | Frontend masih memakai data Railway | `API_PROXY_TARGET` belum diganti atau frontend belum di-redeploy | Bagian 7 |
 | Login di frontend: "Tidak bisa terhubung ke server", padahal `/api/v1/health` lewat Vercel normal | `NEXT_PUBLIC_API_URL` di Vercel masih URL lama (frontend tidak memakai proxy) | Set `/api/v1`, redeploy tanpa cache, cek `baseURL` (bagian 7) |
 | RDS: "backup retention period exceeds the maximum available to free tier customers" | Akun Free plan | Retensi 1 hari, atau upgrade ke Paid plan |
