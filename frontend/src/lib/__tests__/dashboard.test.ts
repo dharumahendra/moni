@@ -91,10 +91,27 @@ describe("burnDownMonths", () => {
     expect(heights.every((h) => h >= 0 && h <= 100)).toBe(true);
   });
 
-  it("membatasi 12 bulan dan tetap menampilkan bulan berjalan", () => {
+  it("lebih dari 12 bulan: digabung per beberapa bulan, tetap sampai bulan berangkat dan memuat bulan berjalan", () => {
+    // Sep 2026 – Okt 2027 = 14 bulan → 2 bulan per batang.
+    const months = burnDownMonths(chart("2026-09-10", "2026-12-04", "2027-10-29", { start: 5e7, today: 3.5e7, perDay: 1e5 }));
+    expect(months.map((m) => m.month)).toEqual([
+      "2026-10",
+      "2026-12",
+      "2027-02",
+      "2027-04",
+      "2027-06",
+      "2027-08",
+      "2027-10",
+    ]);
+    expect(months.find((m) => m.kind === "current")).toMatchObject({ month: "2026-12", remaining: 3.5e7 });
+    expect(months.at(-1)?.planned).toBe(0);
+  });
+
+  it("target bertahun-tahun tetap maksimal 12 batang", () => {
     const months = burnDownMonths(chart("2025-01-10", "2026-12-03", "2028-06-01", { start: 9e7, today: 5e7, perDay: 1e5 }));
-    expect(months).toHaveLength(12);
+    expect(months.length).toBeLessThanOrEqual(12);
     expect(months.filter((m) => m.kind === "current").map((m) => m.month)).toEqual(["2026-12"]);
+    expect(months.at(-1)?.month).toBe("2028-06");
   });
 
   it("target dan hari ini di bulan yang sama → satu batang", () => {
