@@ -24,11 +24,31 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function serve(dashboardResponse: { status: number; data?: unknown }, goals: unknown[] = [goal]) {
+type Reply = { status: number; data?: unknown };
+
+const burnDownChart = (meta: Record<string, unknown> = {}) => ({
+  series: [
+    { date: "2026-11-15", ideal: 30000000, actual: 30000000, projected: null },
+    { date: "2026-11-30", ideal: 28000000, actual: 27000000, projected: null },
+    { date: "2026-12-02", ideal: 27700000, actual: 26500000, projected: 26500000 },
+    { date: "2027-01-31", ideal: 19000000, actual: null, projected: 18000000 },
+  ],
+  meta: {
+    unit: "IDR", currency: "AUD", targetAmount: "25000.50", targetDate: "2027-07-01", startDate: "2026-11-15",
+    today: "2026-12-02", range: "all", status: "ON_TRACK", savingCapacityPerDay: "150000.00",
+    projectedShortfallIdr: 0, projectedCompletionDate: "2027-06-10", projectedOnTime: true,
+    forecast: { model: null, fallback: true }, ...meta,
+  },
+});
+
+const chartOk: Reply = { status: 200, data: { data: { burnDownChart: burnDownChart() } } };
+
+function serve(dashboardResponse: Reply, goals: unknown[] = [goal], burnDownResponse: Reply = chartOk) {
   return mockApi((config) => {
     if (config.url === "/auth/refresh") return { status: 200, data: sessionBody() };
     if (config.url === "/goals") return { status: 200, data: { data: { goals }, meta: { page: 1, perPage: 100, total: goals.length } } };
     if (config.url === "/goals/g1/dashboard") return dashboardResponse;
+    if (config.url === "/goals/g1/burn-down-chart") return burnDownResponse;
     if (config.url === "/transactions") return { status: 200, data: transactionPage([]) };
     return { status: 404, data: errorBody("NOT_FOUND", "x") };
   });
@@ -91,6 +111,38 @@ describe("DashboardView (state §6.9)", () => {
     expect(await screen.findByText("Prediksi belum tersedia, memakai kurs terbaru.")).toBeInTheDocument();
     expect(screen.getByText("Kurs terakhir diperbarui 3 hari lalu")).toBeInTheDocument();
     expect(screen.getByText("Catat pemasukan untuk melihat kemampuan menabungmu.")).toBeInTheDocument();
+  });
+
+  it("burn-down dari endpoint: batang per bulan, tabel aksesibel, perkiraan selesai", async () => {
+    const calls = serve({ status: 200, data: { data: { dashboard: dashboard() } } });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByRole("img", { name: "Grafik sisa dana target Australia per bulan" })).toBeInTheDocument();
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(/^November 2026.*27\.000\.000.*28\.000\.000$/),
+      expect.stringMatching(/^Desember 2026.*26\.500\.000.*27\.700\.000$/),
+      expect.stringMatching(/^Januari 2027.*18\.000\.000 \(proyeksi\).*19\.000\.000$/),
+    ]);
+    expect(screen.getByText("Dengan laju sekarang, dana terkumpul 10 Jun 2027.")).toBeInTheDocument();
+    expect(calls.find((c) => c.url === "/goals/g1/burn-down-chart")?.params).toEqual({ range: "all" });
+  });
+
+  it("burn-down: kurang dana saat berangkat dan kurs belum tersedia", async () => {
+    serve(
+      { status: 200, data: { data: { dashboard: dashboard() } } },
+      [goal],
+      { status: 200, data: { data: { burnDownChart: burnDownChart({ projectedOnTime: false, projectedShortfallIdr: 4200000, projectedCompletionDate: null }) } } },
+    );
+    const { unmount } = renderWithProviders(<DashboardView />);
+    expect(await screen.findByText("Dengan laju sekarang, masih kurang Rp 4.200.000 saat berangkat.")).toBeInTheDocument();
+    unmount();
+
+    serve({ status: 200, data: { data: { dashboard: dashboard() } } }, [goal], {
+      status: 503,
+      data: errorBody("RATES_UNAVAILABLE", "x"),
+    });
+    renderWithProviders(<DashboardView />);
+    expect(await screen.findByText("Grafik muncul setelah data kurs tersedia.")).toBeInTheDocument();
   });
 
   it("dashboard target gagal dimuat → pesan + coba lagi", async () => {

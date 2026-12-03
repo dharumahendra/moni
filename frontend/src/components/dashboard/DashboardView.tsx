@@ -4,11 +4,11 @@ import Link from "next/link";
 import { IconCalendarEvent, IconPigMoney, IconReceipt, IconTarget } from "@tabler/icons-react";
 import { goalTitle } from "@/components/goals/goalText";
 import { Banner, Button, buttonClass } from "@/components/ui";
-import { useGoalDashboard, useMonthTransactions, useRecentTransactions } from "@/hooks/useDashboard";
+import { useBurnDownChart, useGoalDashboard, useMonthTransactions, useRecentTransactions } from "@/hooks/useDashboard";
 import { useGoals } from "@/hooks/useGoals";
 import { cn } from "@/lib/cn";
 import { copy } from "@/lib/copy";
-import { burnDownPlan, summarizeMonth } from "@/lib/dashboard";
+import { summarizeMonth } from "@/lib/dashboard";
 import { daysBetween, formatDate, formatIDR, formatIDRCompact, todayWIB } from "@/lib/format";
 import type { Goal } from "@/types/api";
 import { BurnDownCard, DailyTargetCard, GoalHero, RateCard, RecentCard, SpendingCard, StatCard, cardClass, pct } from "./parts";
@@ -42,6 +42,7 @@ export function DashboardView() {
   const goals = useGoals("open");
   const goal = primaryGoal(goals.data);
   const dashboard = useGoalDashboard(goal?.id);
+  const burnDown = useBurnDownChart(goal?.id);
   const monthTx = useMonthTransactions(month);
   const recent = useRecentTransactions();
 
@@ -156,12 +157,9 @@ export function DashboardView() {
               <div className="flex flex-col max-lg:order-3">
                 <BurnDownCard
                 goal={goalTitle(goal)}
-                months={burnDownPlan({
-                  createdAt: goal.createdAt,
-                  targetDate: goal.targetDate,
-                  percentage: progress?.percentage ?? 0,
-                  today,
-                })}
+                chart={burnDown.data}
+                error={burnDown.error}
+                onRetry={() => void burnDown.refetch()}
                 />
               </div>
               <div className="flex flex-col max-lg:order-5 lg:col-span-2 xl:col-span-1">
