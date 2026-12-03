@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,6 +26,20 @@ const LAST = STEPS.length - 1;
 
 function stepOf(field: string): number {
   return STEPS.findIndex((fields) => (fields as readonly string[]).includes(field));
+}
+
+/**
+ * Pindah langkah lewat View Transitions: langkah lama keluar sementara yang baru masuk, dan tinggi kartu berubah halus
+ * (gaya di globals.css, `.wizard-*`). Browser tanpa dukungan memakai animasi masuk biasa; "kurangi animasi" → langsung.
+ */
+function withStepTransition(direction: "next" | "back", update: () => void) {
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (typeof document.startViewTransition !== "function" || reduceMotion) {
+    update();
+    return;
+  }
+  document.documentElement.dataset.wizardDir = direction;
+  document.startViewTransition(() => flushSync(update));
 }
 
 type GoalWizardProps = {
@@ -89,9 +104,12 @@ export function GoalWizard({
 
   function goTo(target: number) {
     moved.current = true;
-    setDirection(target > step ? "next" : "back");
-    setStep(target);
-    setReached((r) => Math.max(r, target));
+    const nextDirection = target > step ? "next" : "back";
+    withStepTransition(nextDirection, () => {
+      setDirection(nextDirection);
+      setStep(target);
+      setReached((r) => Math.max(r, target));
+    });
   }
 
   async function next() {
@@ -133,11 +151,11 @@ export function GoalWizard({
       <form
         noValidate
         onSubmit={onFormSubmit}
-        className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 md:gap-7 md:rounded-none md:border-0 md:p-8"
+        className="wizard-card flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 md:gap-7 md:rounded-none md:border-0 md:p-8"
       >
         <Stepper step={step} reached={reached} onGoTo={goTo} />
 
-        <div key={step} className={cn("flex flex-1 flex-col motion-safe:animate-step-next", direction === "back" && "motion-safe:animate-step-back")}>
+        <div key={step} className={cn("wizard-step flex flex-1 flex-col motion-safe:animate-step-next", direction === "back" && "motion-safe:animate-step-back")}>
           <h2 ref={stepHeading} tabIndex={-1} className="text-[18px] leading-snug font-extrabold outline-none md:text-[20px]">
             {copy.goalForm.questions[step]}
           </h2>
@@ -214,7 +232,7 @@ export function GoalWizard({
 
         <FormError message={formError} />
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="wizard-actions flex items-center justify-between gap-2">
           {step === 0 ? (
             <Link href={cancelHref} onClick={onCancel} className={buttonClass({ variant: "ghost", className: ghostAction })}>
               {copy.goalForm.cancel}
@@ -243,7 +261,7 @@ export function GoalWizard({
 /** Lingkaran bernomor + nama langkah + garis. Langkah yang sudah dilewati bisa diklik untuk kembali. */
 function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onGoTo: (step: number) => void }) {
   return (
-    <div>
+    <div className="wizard-stepper">
       <ol aria-label={copy.goalForm.stepsLabel} className="flex items-center gap-2 md:gap-2.5">
         {STEPS.map((_, index) => {
           const done = index < step;
@@ -255,11 +273,13 @@ function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onG
             <span className="flex items-center gap-1.5 md:gap-2">
               <span
                 className={cn(
-                  "flex size-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold transition-colors md:size-[30px] md:text-[13px]",
+                  "flex size-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold md:size-[30px] md:text-[13px]",
+                  "motion-safe:transition motion-safe:duration-300",
                   active ? "bg-primary text-white" : "bg-neutral-bg text-muted",
+                  current && "ring-4 ring-primary-bg",
                 )}
               >
-                {done ? <IconCheck size={14} stroke={3} aria-hidden /> : index + 1}
+                {done ? <IconCheck size={14} stroke={3} aria-hidden className="motion-safe:animate-step-check" /> : index + 1}
               </span>
               <span
                 aria-hidden
@@ -287,7 +307,15 @@ function Stepper({ step, reached, onGoTo }: { step: number; reached: number; onG
                 <span aria-label={`${name}, ${copy.goalForm.stepOf(index + 1, STEPS.length)}`}>{dot}</span>
               )}
               {index < LAST && (
-                <span aria-hidden className={cn("h-0.5 flex-1 rounded-full transition-colors", index < step ? "bg-primary" : "bg-line")} />
+                <span aria-hidden className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-line">
+                  {/* Garis terisi dari kiri saat maju, menyusut saat mundur. */}
+                  <span
+                    className={cn(
+                      "absolute inset-0 origin-left rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out",
+                      index < step ? "scale-x-100" : "scale-x-0",
+                    )}
+                  />
+                </span>
               )}
             </li>
           );
