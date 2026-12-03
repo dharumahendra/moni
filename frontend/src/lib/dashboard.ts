@@ -1,5 +1,4 @@
-import { daysBetween, shiftMonth } from "@/lib/format";
-import type { Transaction } from "@/types/api";
+import type { BurnDownChart, BurnDownPoint, Transaction } from "@/types/api";
 
 export type MonthTotals = {
   income: number;
@@ -29,59 +28,46 @@ export function summarizeMonth(transactions: Transaction[]): MonthTotals {
 export type BurnDownMonth = {
   /** "YYYY-MM" */
   month: string;
-  /** Sisa target menurut rencana linear, 0–100. */
-  planned: number;
-  /** Sisa target sebenarnya, hanya untuk bulan berjalan. */
-  actual?: number;
-  current: boolean;
+  /** Bulan lalu (garis actual), bulan berjalan (hari ini), atau bulan depan (garis projected). */
+  kind: "past" | "current" | "future";
+  /** Sisa kebutuhan dana (IDR) di akhir bulan, atau hari ini untuk bulan berjalan. */
+  remaining: number;
+  /** Sisa menurut rencana (garis ideal) di tanggal yang sama. */
+  planned: number | null;
+  /** Tinggi batang dan penanda rencana, 0–100 terhadap nilai terbesar yang tampil. */
+  height: number;
+  plannedHeight: number | null;
 };
 
 const MAX_BARS = 12;
 
-function endOfMonth(month: string): string {
-  const next = shiftMonth(month, 1);
-  const d = new Date(`${next}-01T00:00:00Z`);
-  d.setUTCDate(0);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
- * Rencana sisa target per bulan (turun linear dari tanggal target dibuat sampai tanggal berangkat), dengan posisi
- * sebenarnya di bulan berjalan. Backend belum punya riwayat saldo per bulan, jadi bulan lalu hanya berupa rencana.
+ * Seri harian `GET /goals/:id/burn-down-chart` → satu batang per bulan: titik terakhir tiap bulan (bulan berjalan =
+ * hari ini). Maksimal 12 bulan di sekitar bulan berjalan.
  */
-export function burnDownPlan(input: {
-  createdAt: string;
-  targetDate: string;
-  /** Persentase terkumpul 0–100. */
-  percentage: number;
-  today: string;
-}): BurnDownMonth[] {
-  const created = input.createdAt.slice(0, 10);
-  const startMonth = created.slice(0, 7);
-  const endMonth = input.targetDate.slice(0, 7);
-  const currentMonth = input.today.slice(0, 7);
-  const totalDays = Math.max(1, daysBetween(created, input.targetDate));
-
-  const months: string[] = [];
-  for (let m = startMonth; m <= endMonth; m = shiftMonth(m, 1)) months.push(m);
-  if (months.length === 0) months.push(endMonth);
-
-  let window = months;
-  if (months.length > MAX_BARS) {
-    const at = Math.max(0, months.indexOf(currentMonth));
-    const from = Math.min(Math.max(0, at - 4), months.length - MAX_BARS);
-    window = months.slice(from, from + MAX_BARS);
+export function burnDownMonths(chart: BurnDownChart): BurnDownMonth[] {
+  const { today } = chart.meta;
+  const currentMonth = today.slice(0, 7);
+  const byMonth = new Map<string, BurnDownPoint>();
+  for (const point of chart.series) {
+    if (point.date > today && point.projected === null) continue;
+    const month = point.date.slice(0, 7);
+    if (month === currentMonth && point.date > today) continue;
+    byMonth.set(month, point);
   }
 
-  return window.map((month) => {
-    const elapsed = Math.min(totalDays, Math.max(0, daysBetween(created, endOfMonth(month))));
-    const planned = Math.round((1 - elapsed / totalDays) * 100);
-    const current = month === currentMonth;
-    return {
-      month,
-      planned: Math.max(0, planned),
-      current,
-      ...(current && { actual: Math.round(Math.min(100, Math.max(0, 100 - input.percentage))) }),
-    };
+  let months = [...byMonth.entries()].map(([month, point]): Omit<BurnDownMonth, "height" | "plannedHeight"> => {
+    const kind = month < currentMonth ? "past" : month === currentMonth ? "current" : "future";
+    return { month, kind, remaining: (kind === "future" ? point.projected : point.actual) ?? 0, planned: point.ideal };
   });
+
+  if (months.length > MAX_BARS) {
+    const at = Math.max(0, months.findIndex((m) => m.kind === "current"));
+    const from = Math.min(Math.max(0, at - 4), months.length - MAX_BARS);
+    months = months.slice(from, from + MAX_BARS);
+  }
+
+  const max = Math.max(1, ...months.flatMap((m) => [m.remaining, m.planned ?? 0]));
+  const scale = (value: number) => Math.round((value / max) * 1000) / 10;
+  return months.map((m) => ({ ...m, height: scale(m.remaining), plannedHeight: m.planned === null ? null : scale(m.planned) }));
 }
