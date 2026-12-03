@@ -13,8 +13,8 @@ Anggota 2: Razaqi Alkautsar -24/544958/TK/60570
 | Folder | Isi | Deploy |
 |---|---|---|
 | `frontend/` | Web app (lihat [`frontend/README.md`](frontend/README.md)) | Vercel |
-| `backend/` | REST API Express + PostgreSQL | Railway |
-| `ml-service/` | Forecasting kurs (FastAPI) | Railway (network privat) |
+| `backend/` | REST API Express + PostgreSQL | AWS EC2 (Docker Compose) + Amazon RDS |
+| `ml-service/` | Forecasting kurs (FastAPI) | AWS EC2 (network internal Docker) |
 | `docs/` | PRD, kontrak API, deployment | — |
 
 ## Backend
@@ -163,9 +163,11 @@ Workflow GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push d
 1. **Lint & Test**: `npm ci`, `npm run lint`, dan `npm test` di folder `backend/`.
 2. **Docker Smoke Test** (hanya jalan kalau job pertama lulus): build image target `production`, menjalankannya bersama PostgreSQL, lalu memanggil `/api/v1/health` dan `/api/v1/health/ready`.
 
-## Deployment (Staging)
+## Deployment (Production)
 
-Backend, ml-service, dan PostgreSQL staging berjalan di Railway. Railway terhubung langsung ke repo ini: setiap merge ke `main` (setelah CI hijau) otomatis di-build dan di-deploy. Setiap service hanya di-build ulang kalau folder-nya sendiri berubah (`watchPatterns` di `railway.json`). Frontend di-deploy terpisah ke Vercel.
+Production berjalan di AWS sejak 2026-12-03: backend, ml-service, dan Caddy (HTTPS otomatis) di satu EC2 lewat Docker Compose, database di Amazon RDS PostgreSQL. Frontend di Vercel meneruskan `/api/v1/*` ke AWS (proxy), sehingga browser hanya berhubungan dengan domain frontend.
 
-- URL staging: `https://backend-staging-27ff6ecf.up.railway.app/api/v1`
-- Setup awal, environment variables, arsitektur, dan **cara rollback**: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+- Aplikasi: https://moni-tor.vercel.app
+- API: `https://13-229-220-146.sslip.io/api/v1` (Swagger UI di `/api/docs`)
+- Rilis **tidak** otomatis setiap merge: jalankan `./deploy/aws/deploy.sh` di EC2 mengikuti checklist rilis di [`docs/AWS_MIGRATION.md`](docs/AWS_MIGRATION.md). Frontend tetap di-deploy otomatis oleh Vercel.
+- Runbook lengkap (setup, environment variables, rollback, troubleshooting): [`docs/AWS_MIGRATION.md`](docs/AWS_MIGRATION.md). Riwayat staging Railway: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
