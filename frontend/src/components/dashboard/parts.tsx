@@ -270,25 +270,28 @@ export function BurnDownCard({
           </p>
         )}
 
-        <table className="sr-only">
-          <caption>{t.burnDown.chartLabel(goal)}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.burnDown.monthCol}</th>
-              <th scope="col">{t.burnDown.remainingCol}</th>
-              <th scope="col">{t.burnDown.plannedCol}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((m) => (
-              <tr key={m.month}>
-                <th scope="row">{formatMonth(m.month)}</th>
-                <td>{m.kind === "future" ? t.burnDown.projectedValue(formatIDR(m.remaining)) : formatIDR(m.remaining)}</td>
-                <td>{m.planned === null ? "–" : formatIDR(m.planned)}</td>
+        {/* sr-only di pembungkus: tabel mengabaikan width 1px dan melebarkan halaman di layar sempit. */}
+        <div className="sr-only">
+          <table>
+            <caption>{t.burnDown.chartLabel(goal)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.burnDown.monthCol}</th>
+                <th scope="col">{t.burnDown.remainingCol}</th>
+                <th scope="col">{t.burnDown.plannedCol}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {months.map((m) => (
+                <tr key={m.month}>
+                  <th scope="row">{formatMonth(m.month)}</th>
+                  <td>{m.kind === "future" ? t.burnDown.projectedValue(formatIDR(m.remaining)) : formatIDR(m.remaining)}</td>
+                  <td>{m.planned === null ? "–" : formatIDR(m.planned)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </>
     );
   }
