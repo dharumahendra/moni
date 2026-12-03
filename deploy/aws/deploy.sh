@@ -26,6 +26,11 @@ echo "Deploy commit ${GIT_COMMIT_SHA:0:7}"
 
 "${COMPOSE[@]}" build
 "${COMPOSE[@]}" up -d --remove-orphans
+# Caddyfile di-bind-mount sebagai file: git pull/checkout menggantinya dengan file baru, tapi container
+# Caddy yang sudah jalan tetap memegang file lama (dan compose tidak membuat ulang Caddy kalau hanya
+# isi Caddyfile yang berubah). Buat ulang Caddy supaya routing terbaru selalu dipakai. Sertifikat
+# aman di volume caddy-data; jeda hanya ±1 detik.
+"${COMPOSE[@]}" up -d --force-recreate --no-deps caddy
 
 echo "Menunggu backend siap..."
 for _ in $(seq 1 40); do
