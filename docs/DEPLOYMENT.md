@@ -123,7 +123,7 @@ Memakai 3 dari kuota register/login (10 per IP per 15 menit).
 
 ## 4. Production
 
-> **Keputusan 2026-12-02: production memakai AWS (EC2 + Docker Compose + RDS), bukan Railway.** Langkah lengkap, checklist rilis, dan rollback ada di [`AWS_MIGRATION.md`](AWS_MIGRATION.md). Bagian 4.1–4.3 di bawah adalah rencana awal untuk Railway dan disimpan sebagai arsip.
+> **Keputusan 2026-12-02: production memakai AWS (EC2 + Docker Compose + RDS), bukan Railway. Live sejak 2026-12-03** di `https://13-229-220-146.sslip.io/api/v1` (region `ap-southeast-1`), frontend `https://moni-tor.vercel.app`. Railway staging sudah dimatikan, jadi bagian 2–3 dan 4.1–4.3 di dokumen ini adalah arsip. Langkah lengkap, checklist rilis, dan rollback ada di [`AWS_MIGRATION.md`](AWS_MIGRATION.md).
 
 ### 4.1 Prasyarat (belum terpenuhi = jangan go-live)
 
@@ -239,9 +239,9 @@ Script hanya memakai API publik, jadi tidak perlu akses database. Register/login
 
 **Status 2026-12-02:**
 - Frontend live di **https://moni-tor.vercel.app** (Vercel project `moni`, root `frontend/`).
-- API dipanggil lewat proxy di domain frontend (PR #63): `NEXT_PUBLIC_API_URL=/api/v1` dan `API_PROXY_TARGET` = base URL backend (Railway staging, atau AWS setelah migrasi, lihat [`AWS_MIGRATION.md`](AWS_MIGRATION.md) bagian 7). Keduanya ditanam saat build, jadi kalau diubah, frontend harus di-redeploy.
+- API dipanggil lewat proxy di domain frontend (PR #63): `NEXT_PUBLIC_API_URL=/api/v1` (wajib persis ini, kalau tidak frontend memanggil backend langsung) dan `API_PROXY_TARGET=https://13-229-220-146.sslip.io/api/v1` (AWS, lihat [`AWS_MIGRATION.md`](AWS_MIGRATION.md) bagian 7). Keduanya ditanam saat build, jadi kalau diubah, frontend harus di-redeploy tanpa build cache.
 - Karena lewat proxy, cookie refresh token jadi first-party di `moni-tor.vercel.app`. Masalah Safari/iOS yang memblokir cookie pihak ketiga tidak berlaku lagi.
-- Backend di belakang dua proxy (Vercel + Railway/Caddy), jadi `TRUST_PROXY=2` supaya rate limit memakai IP user.
+- Backend di belakang dua proxy (Vercel + Caddy), jadi `TRUST_PROXY=2` supaya rate limit memakai IP user. Terverifikasi 2026-12-03: login salah dari dua mesin lewat Vercel dihitung terpisah.
 - `CORS_ORIGIN` = `https://moni-tor.vercel.app`: tidak dipakai browser selama lewat proxy, tapi dibutuhkan smoke test dan sebagai cadangan kalau frontend memanggil API langsung.
 - Sudah diuji di Chrome: login, lalu reload penuh → `POST /auth/refresh` 200, sesi bertahan.
 
