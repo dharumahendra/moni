@@ -84,7 +84,14 @@ export function GoalCard({ goal, rate, onCancel }: GoalCardProps) {
           </p>
         )}
 
-        {active && (
+        {active && dashboard.isPending && (
+          <div role="status" className="flex flex-col gap-1.5">
+            <span className="sr-only">{copy.goals.progressLoading}</span>
+            <div aria-hidden className="h-2 animate-pulse rounded-full bg-neutral-bg motion-reduce:animate-none" />
+            <div aria-hidden className="h-4 w-28 animate-pulse rounded bg-neutral-bg motion-reduce:animate-none" />
+          </div>
+        )}
+        {active && !dashboard.isPending && (
           <div className="flex flex-col gap-1.5">
             <div
               role="progressbar"

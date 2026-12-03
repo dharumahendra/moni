@@ -43,7 +43,7 @@ const MAX_BARS = 12;
 
 /**
  * Seri harian `GET /goals/:id/burn-down-chart` → satu batang per bulan: titik terakhir tiap bulan (bulan berjalan =
- * hari ini). Maksimal 12 bulan di sekitar bulan berjalan.
+ * hari ini). Maksimal 12 batang dari awal sampai bulan berangkat.
  */
 export function burnDownMonths(chart: BurnDownChart): BurnDownMonth[] {
   const { today } = chart.meta;
@@ -61,10 +61,16 @@ export function burnDownMonths(chart: BurnDownChart): BurnDownMonth[] {
     return { month, kind, remaining: (kind === "future" ? point.projected : point.actual) ?? 0, planned: point.ideal };
   });
 
+  // Lebih dari 12 bulan: gabung beberapa bulan per batang (dihitung dari bulan berangkat ke belakang) supaya
+  // rentangnya tetap utuh sampai bulan berangkat. Tiap batang = bulan terakhirnya, atau bulan berjalan.
   if (months.length > MAX_BARS) {
-    const at = Math.max(0, months.findIndex((m) => m.kind === "current"));
-    const from = Math.min(Math.max(0, at - 4), months.length - MAX_BARS);
-    months = months.slice(from, from + MAX_BARS);
+    const size = Math.ceil(months.length / MAX_BARS);
+    const grouped: typeof months = [];
+    for (let end = months.length; end > 0; end -= size) {
+      const group = months.slice(Math.max(0, end - size), end);
+      grouped.unshift(group.find((m) => m.kind === "current") ?? group[group.length - 1]);
+    }
+    months = grouped;
   }
 
   const max = Math.max(1, ...months.flatMap((m) => [m.remaining, m.planned ?? 0]));

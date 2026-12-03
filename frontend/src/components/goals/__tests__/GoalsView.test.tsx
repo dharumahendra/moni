@@ -64,6 +64,15 @@ describe("GoalsView", () => {
     expect(within(card).getByText("Rp 10.000 terkumpul")).toBeInTheDocument();
   });
 
+  it("progres masih dimuat → skeleton, bukan 0%", async () => {
+    serve([goalFixture()], [], (config) => (config.url === "/goals/g1/dashboard" ? new Promise(() => {}) : undefined));
+    renderWithProviders(<GoalsView />);
+    const card = await screen.findByRole("article", { name: "Australia" });
+    expect(within(card).getByRole("status")).toHaveTextContent("Memuat progres target…");
+    expect(within(card).queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(within(card).queryByText("0%")).not.toBeInTheDocument();
+  });
+
   it("goal tanpa negara memakai nama mata uang", async () => {
     serve([goalFixture({ destinationCountry: null, targetCurrency: "JPY", targetAmount: "900000" })]);
     renderWithProviders(<GoalsView />);

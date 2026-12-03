@@ -211,9 +211,10 @@ export function BurnDownCard({
   onRetry: () => void;
 }) {
   const months = chart ? burnDownMonths(chart) : [];
-  const first = months[0]?.month;
-  const last = months.at(-1)?.month;
   const meta = chart?.meta;
+  // Rentang dari meta, bukan dari batang (yang bisa digabung per beberapa bulan).
+  const first = meta?.startDate.slice(0, 7);
+  const last = meta && (meta.targetDate > meta.today ? meta.targetDate : meta.today).slice(0, 7);
 
   let body: ReactNode;
   if (error) {
@@ -294,8 +295,8 @@ export function BurnDownCard({
 
   return (
     <section className={cn(cardClass, "flex flex-1 flex-col gap-4 p-5 md:p-6")}>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col gap-2">
+        <div className="min-w-0">
           <h2 className="text-h3 font-bold">{t.burnDown.title}</h2>
           {first && last && (
             <p className="text-caption text-muted">
@@ -304,7 +305,7 @@ export function BurnDownCard({
           )}
         </div>
         {chart && (
-          <div aria-hidden className="flex flex-wrap items-center gap-3.5 text-caption text-muted max-sm:hidden">
+          <div aria-hidden className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-caption text-muted max-sm:hidden">
             <LegendDot className="bg-primary" label={t.burnDown.actual} />
             <LegendDot className="bg-primary-deep" label={t.burnDown.current} />
             <LegendDot className="bg-primary-bg ring-1 ring-line" label={t.burnDown.projected} />
