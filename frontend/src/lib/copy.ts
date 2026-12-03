@@ -263,6 +263,7 @@ export const copy = {
     backToList: "Kembali ke daftar target",
   },
   goals: {
+    progressLoading: "Memuat progres target…",
     newGoal: "Target baru",
     filterLabel: "Tampilkan target",
     filterOpen: "Aktif",
