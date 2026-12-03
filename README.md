@@ -167,7 +167,7 @@ Workflow GitHub Actions (`.github/workflows/ci.yml`) berjalan pada setiap push d
 
 Production berjalan di AWS sejak 2026-12-03: backend, ml-service, dan Caddy (HTTPS otomatis) di satu EC2 lewat Docker Compose, database di Amazon RDS PostgreSQL. Frontend di Vercel meneruskan `/api/v1/*` ke AWS (proxy), sehingga browser hanya berhubungan dengan domain frontend.
 
-- Aplikasi: https://moni-tor.vercel.app
+- Aplikasi: https://moni-tor.vercel.app (Vercel), cadangan langsung dari EC2: https://13-229-220-146.sslip.io/
 - API: `https://13-229-220-146.sslip.io/api/v1` (Swagger UI di `/api/docs`)
 - Rilis **tidak** otomatis setiap merge: jalankan `./deploy/aws/deploy.sh` di EC2 mengikuti checklist rilis di [`docs/AWS_MIGRATION.md`](docs/AWS_MIGRATION.md). Frontend tetap di-deploy otomatis oleh Vercel.
 - Runbook lengkap (setup, environment variables, rollback, troubleshooting): [`docs/AWS_MIGRATION.md`](docs/AWS_MIGRATION.md). Riwayat staging Railway: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

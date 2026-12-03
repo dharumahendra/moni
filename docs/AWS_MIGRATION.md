@@ -10,9 +10,10 @@ Vercel (frontend + rewrite /api/v1/* → API_PROXY_TARGET)
    │ HTTPS
    ▼
 EC2 (Elastic IP) ── docker compose (deploy/aws/)
-   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt), meneruskan X-Forwarded-For dari Vercel → backend
+   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt); /api/* → backend, selain itu → frontend
    ├─ backend     :3000     (tidak di-publish; migrasi Prisma + seed kategori saat start; cron kurs 23:59 WIB in-process)
-   └─ ml-service  :8000     (tidak di-publish)
+   ├─ ml-service  :8000     (tidak di-publish)
+   └─ frontend    :3000     (tidak di-publish; cadangan Next.js standalone, aplikasi lengkap di https://<API_DOMAIN>/)
    │ SSL (diverifikasi dengan CA bundle RDS)
    ▼
 RDS PostgreSQL (private, hanya dari security group EC2)
@@ -186,6 +187,15 @@ Hanya setelah langkah 6 dan 7 lulus, **termasuk login + reload di browser**. Hap
 
 ---
 
+## Frontend cadangan di EC2
+
+Selain lewat Vercel, aplikasi lengkap juga tersaji langsung dari EC2 di `https://<API_DOMAIN>/` (production: `https://13-229-220-146.sslip.io/`). Gunanya: seluruh aplikasi bisa ditunjukkan berjalan di IaaS, dan menjadi cadangan kalau Vercel bermasalah.
+
+- Dibangun dari `frontend/Dockerfile` (Next.js `output: "standalone"`, aktif hanya saat `NEXT_OUTPUT=standalone`, sehingga build Vercel tidak berubah). `NEXT_PUBLIC_API_URL=/api/v1` ditanam saat build: browser memanggil API di domain yang sama, Caddy meneruskan `/api/*` ke backend. Tidak perlu CORS maupun `API_PROXY_TARGET`.
+- Ikut di-build dan dijalankan oleh `deploy.sh` seperti service lain. Caddy hanya menunggu frontend *dimulai*, bukan sehat, supaya frontend yang gagal tidak ikut mematikan API dan proxy Vercel.
+- Sesi login di domain EC2 terpisah dari sesi di `moni-tor.vercel.app` (cookie per domain), tetapi datanya sama karena backend dan database-nya sama.
+- Build frontend di `t3.small` memakai sebagian besar RAM; swap 2 GB (langkah 2) wajib ada. Cek: `curl -s -o /dev/null -w '%{http_code}' https://<API_DOMAIN>/login` harus `200`.
+
 ## Checklist rilis (setiap update production)
 
 Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supaya hanya commit yang sudah dicek yang naik.
@@ -224,6 +234,7 @@ Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supa
 | Browser: error CORS | Origin frontend tidak ada di `CORS_ORIGIN` | Tambahkan, lalu `deploy.sh` |
 | Build berhenti / `Killed` | Memori habis | Pakai `t3.small` atau tambah swap |
 | Login dari banyak user cepat kena `429 TOO_MANY_REQUESTS` (cek bagian 7 langkah 3 gagal) | Backend melihat IP Vercel, bukan IP user | Pastikan `TRUST_PROXY=2` dan blok `trusted_proxies` ada di Caddyfile. Kalau Vercel ternyata menambah lebih dari satu IP di `X-Forwarded-For`, coba `TRUST_PROXY=3` di `deploy/aws/.env`, `deploy.sh`, lalu ulangi cek |
+| Halaman `https://<API_DOMAIN>/login` 404 dari backend setelah Caddyfile berubah | Container Caddy masih memegang Caddyfile lama | `deploy.sh` sekarang selalu membuat ulang Caddy; manual: `docker compose -f deploy/aws/docker-compose.yml --env-file deploy/aws/.env up -d --force-recreate --no-deps caddy` |
 | Frontend masih memakai data Railway | `API_PROXY_TARGET` belum diganti atau frontend belum di-redeploy | Bagian 7 |
 | Login di frontend: "Tidak bisa terhubung ke server", padahal `/api/v1/health` lewat Vercel normal | `NEXT_PUBLIC_API_URL` di Vercel masih URL lama (frontend tidak memakai proxy) | Set `/api/v1`, redeploy tanpa cache, cek `baseURL` (bagian 7) |
 | RDS: "backup retention period exceeds the maximum available to free tier customers" | Akun Free plan | Retensi 1 hari, atau upgrade ke Paid plan |

@@ -14,5 +14,12 @@
 
 {$API_DOMAIN} {
 	encode gzip
-	reverse_proxy backend:3000
+	# API dan Swagger (/api/v1/*, /api/docs) ke backend; juga jalur yang dipakai proxy Vercel.
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+	# Selain itu: frontend Next.js cadangan, sehingga aplikasi lengkap bisa dibuka langsung dari EC2.
+	handle {
+		reverse_proxy frontend:3000
+	}
 }

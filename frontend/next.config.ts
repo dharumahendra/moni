@@ -10,6 +10,9 @@ const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Build Docker (frontend/Dockerfile, deploy di EC2) memakai output standalone: server.js minimal tanpa
+  // node_modules penuh. Di Vercel variabel ini tidak diset, jadi build Vercel tidak berubah.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
