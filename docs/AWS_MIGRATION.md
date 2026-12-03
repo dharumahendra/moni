@@ -10,9 +10,10 @@ Vercel (frontend + rewrite /api/v1/* → API_PROXY_TARGET)
    │ HTTPS
    ▼
 EC2 (Elastic IP) ── docker compose (deploy/aws/)
-   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt), meneruskan X-Forwarded-For dari Vercel → backend
+   ├─ caddy       :80/:443  HTTPS otomatis (Let's Encrypt); /api/* → backend, selain itu → frontend
    ├─ backend     :3000     (tidak di-publish; migrasi Prisma + seed kategori saat start; cron kurs 23:59 WIB in-process)
-   └─ ml-service  :8000     (tidak di-publish)
+   ├─ ml-service  :8000     (tidak di-publish)
+   └─ frontend    :3000     (tidak di-publish; cadangan Next.js standalone, aplikasi lengkap di https://<API_DOMAIN>/)
    │ SSL (diverifikasi dengan CA bundle RDS)
    ▼
 RDS PostgreSQL (private, hanya dari security group EC2)
@@ -185,6 +186,15 @@ Verifikasi:
 Hanya setelah langkah 6 dan 7 lulus, **termasuk login + reload di browser**. Hapus service staging di Railway (atau biarkan sampai trial habis). Data Railway tidak dipindah, jadi tidak ada yang hilang dari sisi AWS. *Selesai 2026-12-03.*
 
 ---
+
+## Frontend cadangan di EC2
+
+Selain lewat Vercel, aplikasi lengkap juga tersaji langsung dari EC2 di `https://<API_DOMAIN>/` (production: `https://13-229-220-146.sslip.io/`). Gunanya: seluruh aplikasi bisa ditunjukkan berjalan di IaaS, dan menjadi cadangan kalau Vercel bermasalah.
+
+- Dibangun dari `frontend/Dockerfile` (Next.js `output: "standalone"`, aktif hanya saat `NEXT_OUTPUT=standalone`, sehingga build Vercel tidak berubah). `NEXT_PUBLIC_API_URL=/api/v1` ditanam saat build: browser memanggil API di domain yang sama, Caddy meneruskan `/api/*` ke backend. Tidak perlu CORS maupun `API_PROXY_TARGET`.
+- Ikut di-build dan dijalankan oleh `deploy.sh` seperti service lain. Caddy hanya menunggu frontend *dimulai*, bukan sehat, supaya frontend yang gagal tidak ikut mematikan API dan proxy Vercel.
+- Sesi login di domain EC2 terpisah dari sesi di `moni-tor.vercel.app` (cookie per domain), tetapi datanya sama karena backend dan database-nya sama.
+- Build frontend di `t3.small` memakai sebagian besar RAM; swap 2 GB (langkah 2) wajib ada. Cek: `curl -s -o /dev/null -w '%{http_code}' https://<API_DOMAIN>/login` harus `200`.
 
 ## Checklist rilis (setiap update production)
 
