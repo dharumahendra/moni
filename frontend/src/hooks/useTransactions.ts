@@ -41,9 +41,10 @@ export function useTransactions(filters: TransactionFilters) {
   });
 }
 
-export function useTransaction(id: string) {
+export function useTransaction(id: string, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: transactionKeys.detail(id),
+    enabled,
     queryFn: async () => (await request<{ transaction: Transaction }>({ url: `/transactions/${id}` })).transaction,
   });
 }

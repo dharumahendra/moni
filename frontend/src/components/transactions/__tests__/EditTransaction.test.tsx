@@ -65,6 +65,9 @@ describe("EditTransaction", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Hapus" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/transactions"));
     expect(calls.some((c) => c.method === "delete")).toBe(true);
+    // Halaman tetap ter-mount setelah push (Activity): detail yang sudah dihapus tidak diambil lagi (404).
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.filter((c) => c.url === "/transactions/t1" && c.method === "get")).toHaveLength(1);
   });
 
   it("tidak ditemukan → pesan 404", async () => {
