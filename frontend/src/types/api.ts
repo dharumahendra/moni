@@ -158,7 +158,8 @@ export type BurnDownChart = {
     today: string;
     range: "30d" | "90d" | "all";
     status: SavingStatus;
-    savingCapacityPerDay: string;
+    /** null kalau belum ada pemasukan tercatat. */
+    savingCapacityPerDay: string | null;
     projectedShortfallIdr: number;
     projectedCompletionDate: string | null;
     projectedOnTime: boolean;
