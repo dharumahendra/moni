@@ -180,6 +180,7 @@ export const copy = {
       "Kolom yang dikenali: tanggal (Tanggal/Tgl/Date), keterangan (Keterangan/Uraian/Description), dan nominal (Debit + Kredit, atau Jumlah/Nominal/Amount). Pemisah koma, titik koma, tab, atau | dideteksi otomatis. Baris yang sudah pernah diunggah dilewati.",
     historyTitle: "Riwayat unggahan",
     historySubtitle: "Terakhir diunggah",
+    historyLoading: "Memuat riwayat unggahan…",
     historyEmpty: "Belum ada file yang diunggah.",
     historyError: "Riwayat unggahan gagal dimuat.",
     historyMeta: (date: string, count: number) => `${date} · ${count} transaksi`,
