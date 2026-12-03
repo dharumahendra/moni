@@ -1,4 +1,4 @@
-# Deploy MONI di satu EC2: Caddy (HTTPS otomatis) → backend → ml-service. Database di Amazon RDS.
+# Deploy MONI di satu EC2: Caddy (HTTPS otomatis) → backend → ml-service, plus frontend cadangan. Database di Amazon RDS.
 # Jalankan lewat deploy/aws/deploy.sh (lihat docs/AWS_MIGRATION.md), bukan manual.
 name: moni
 
@@ -24,6 +24,9 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+      # Hanya menunggu dimulai, bukan sehat: frontend yang gagal tidak boleh ikut mematikan API.
+      frontend:
+        condition: service_started
     logging: *logging
 
   backend:
@@ -70,6 +73,26 @@ services:
       retries: 5
       # Start pertama menjalankan migrasi + seed ke RDS dulu.
       start_period: 60s
+    logging: *logging
+
+  # Cadangan frontend di IaaS: aplikasi lengkap di https://<API_DOMAIN>/ (Caddy meneruskan /api/* ke backend,
+  # sisanya ke sini). Vercel (moni-tor.vercel.app) tetap jalan dan tidak bergantung pada service ini.
+  frontend:
+    build:
+      context: ../../frontend
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+    restart: unless-stopped
+    init: true
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     logging: *logging
 
   ml-service:
