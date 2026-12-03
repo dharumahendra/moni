@@ -63,6 +63,17 @@ export type ExchangeRate = {
 };
 
 // Kategori (FR-12) & Transaksi (FR-03). Semua nominal transaksi dalam IDR.
+/** `GET /exchange-rates/history`: kurs harian (hari kerja) untuk sparkline. */
+export type RateHistory = {
+  baseCurrency: "IDR";
+  currency: string;
+  days: number;
+  /** `idrPerUnit` = rupiah per 1 unit mata uang tujuan. */
+  points: { date: string; rate: string; idrPerUnit: number }[];
+  /** Dari titik pertama ke terakhir; positif = rupiah melemah. null kalau titik < 2. */
+  changePercent: number | null;
+};
+
 export type Category = { id: string; name: string; type: CategoryType };
 export type TransactionType = "INCOME" | "EXPENSE";
 export type TransactionSource = "MANUAL" | "CSV";

@@ -20,7 +20,7 @@ import {
   formatPercent,
   monthShort,
 } from "@/lib/format";
-import type { BurnDownChart, GoalDashboard, Transaction } from "@/types/api";
+import type { BurnDownChart, GoalDashboard, RateHistory, Transaction } from "@/types/api";
 
 const t = copy.dashboard;
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -431,18 +431,119 @@ export function DailyTargetCard({ data, savedToday }: { data: GoalDashboard; sav
 
 // ---------------------------------------------------------------- Kurs
 
-export function RateCard({ data }: { data: GoalDashboard }) {
+type RatePrediction = NonNullable<GoalDashboard["ratePrediction"]>;
+
+const trendStroke = { weakening: "var(--color-alert)", strengthening: "var(--color-success)", stable: "var(--color-primary)" };
+const trendText = { weakening: "text-alert", strengthening: "text-success-fg", stable: "text-muted" };
+
+/** Garis kurs harian + segmen putus-putus ke prediksi. Titik ujung dibuat di HTML supaya tetap bulat. */
+function RateSparkline({ currency, history, prediction }: { currency: string; history: RateHistory; prediction: RatePrediction | null }) {
+  const values = history.points.map((p) => p.idrPerUnit);
+  const predicted = prediction ? Number(prediction.idrPerUnit) : null;
+  const all = predicted === null ? values : [...values, predicted];
+  const min = Math.min(...all);
+  const span = Math.max(...all) - min || 1;
+  const histWidth = predicted === null ? 100 : 84;
+  const x = (i: number) => (i / (values.length - 1)) * histWidth;
+  const y = (v: number) => 8 + (1 - (v - min) / span) * 84;
+  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
+  const last = values[values.length - 1];
+  const trend = prediction ? rateTrend(prediction.changePercent) : "stable";
+  const change = history.changePercent;
+
+  const label =
+    t.rate.sparklineLabel(currency, history.days, formatIDR(Math.round(values[0])), formatIDR(Math.round(last))) +
+    (prediction && predicted !== null ? t.rate.sparklinePrediction(prediction.horizonDays, formatIDR(Math.round(predicted))) : "");
+
+  return (
+    <div className="mt-auto flex flex-col gap-1.5">
+      <div role="img" aria-label={label} className="relative h-20">
+        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full overflow-visible">
+          <path d={`${line} L${histWidth} 100 L0 100 Z`} fill="var(--color-primary-bg)" />
+          <path d={line} fill="none" stroke="var(--color-primary)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {predicted !== null && (
+            <path
+              d={`M${histWidth} ${y(last)} L100 ${y(predicted)}`}
+              fill="none"
+              stroke={trendStroke[trend]}
+              strokeWidth={2}
+              strokeDasharray="4 3"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </svg>
+        <span
+          aria-hidden
+          className="absolute size-2 -translate-1/2 rounded-full bg-primary ring-2 ring-surface"
+          style={{ left: `${histWidth}%`, top: `${y(last)}%` }}
+        />
+        {predicted !== null && (
+          <span
+            aria-hidden
+            className="absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface"
+            style={{ left: "100%", top: `${y(predicted)}%`, background: trendStroke[trend] }}
+          />
+        )}
+      </div>
+      <div aria-hidden className="flex justify-between text-[11px] font-medium text-muted">
+        <span>{formatDate(history.points[0].date, { year: undefined })}</span>
+        <span>{prediction ? t.rate.predicted(prediction.horizonDays) : t.rate.today}</span>
+      </div>
+      {change !== null && (
+        <p className={cn("text-caption font-semibold", trendText[rateTrend(change)])}>
+          {t.rate.history(history.days, formatPercent(change))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Cadangan saat riwayat kurs belum ada: dua batang, hari ini vs prediksi. */
+function RateBars({ today, prediction }: { today: number; prediction: RatePrediction }) {
+  const predicted = Number(prediction.idrPerUnit);
+  const trend = rateTrend(prediction.changePercent);
+  const max = Math.max(today, predicted) || 1;
+  const min = Math.min(today, predicted);
+  // Skala mulai sedikit di bawah nilai terkecil supaya selisih kecil (biasanya < 2%) tetap terlihat.
+  const height = (v: number) => 30 + ((v - min * 0.985) / (max - min * 0.985)) * 70;
+  return (
+    <div aria-hidden className="mt-auto flex h-20 items-end gap-3">
+      {[
+        { label: t.rate.today, value: today, bar: "bg-primary-bg" },
+        {
+          label: t.rate.predicted(prediction.horizonDays),
+          value: predicted,
+          bar: trend === "weakening" ? "bg-alert" : trend === "strengthening" ? "bg-success" : "bg-primary",
+        },
+      ].map((b) => (
+        <div key={b.label} className="flex h-full flex-1 flex-col items-stretch justify-end gap-1.5">
+          <div className="flex flex-1 items-end">
+            <div className={cn("w-full rounded-t-md", b.bar)} style={{ height: `${height(b.value)}%` }} />
+          </div>
+          <span className="text-[11px] font-medium text-muted">
+            {b.label} · {formatIDR(Math.round(b.value))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function RateCard({
+  data,
+  history,
+  historyLoading = false,
+}: {
+  data: GoalDashboard;
+  history?: RateHistory;
+  historyLoading?: boolean;
+}) {
   const currency = data.goal.targetCurrency;
   const latest = data.latestRate;
   const prediction = data.ratePrediction;
   const today = latest ? Number(latest.idrPerUnit) : null;
-  const predicted = prediction ? Number(prediction.idrPerUnit) : null;
   const trend = prediction ? rateTrend(prediction.changePercent) : "stable";
-
-  const max = Math.max(today ?? 0, predicted ?? 0) || 1;
-  const min = Math.min(today ?? max, predicted ?? max);
-  // Skala mulai sedikit di bawah nilai terkecil supaya selisih kecil (biasanya < 2%) tetap terlihat.
-  const height = (v: number) => 30 + ((v - min * 0.985) / (max - min * 0.985)) * 70;
 
   return (
     <section className={cn(cardClass, "flex flex-1 flex-col gap-4 p-5 md:p-6")}>
@@ -457,38 +558,19 @@ export function RateCard({ data }: { data: GoalDashboard }) {
           <div>
             <p className="text-[30px] leading-none font-extrabold">{formatIDR(Math.round(today))}</p>
             {prediction && (
-              <p
-                className={cn(
-                  "mt-2 text-[13px] font-semibold",
-                  trend === "weakening" ? "text-alert" : trend === "strengthening" ? "text-success-fg" : "text-muted",
-                )}
-              >
+              <p className={cn("mt-2 text-[13px] font-semibold", trendText[trend])}>
                 {t.rate.prediction(formatPercent(prediction.changePercent), prediction.horizonDays)}
               </p>
             )}
             {prediction?.fallback && <p className="mt-1 text-caption text-muted">{t.rate.fallback}</p>}
             {latest && latest.staleDays > 2 && <p className="mt-1 text-caption text-muted">{t.rate.stale(latest.staleDays)}</p>}
           </div>
-          {predicted !== null && prediction && (
-            <div aria-hidden className="mt-auto flex h-20 items-end gap-3">
-              {[
-                { label: t.rate.today, value: today, bar: "bg-primary-bg" },
-                {
-                  label: t.rate.predicted(prediction.horizonDays),
-                  value: predicted,
-                  bar: trend === "weakening" ? "bg-alert" : trend === "strengthening" ? "bg-success" : "bg-primary",
-                },
-              ].map((b) => (
-                <div key={b.label} className="flex h-full flex-1 flex-col items-stretch justify-end gap-1.5">
-                  <div className="flex flex-1 items-end">
-                    <div className={cn("w-full rounded-t-md", b.bar)} style={{ height: `${height(b.value)}%` }} />
-                  </div>
-                  <span className="text-[11px] font-medium text-muted">
-                    {b.label} · {formatIDR(Math.round(b.value))}
-                  </span>
-                </div>
-              ))}
-            </div>
+          {historyLoading ? (
+            <div aria-hidden className="mt-auto h-26 animate-pulse rounded-xl bg-neutral-bg motion-reduce:animate-none" />
+          ) : history && history.points.length >= 2 ? (
+            <RateSparkline currency={currency} history={history} prediction={prediction} />
+          ) : (
+            prediction && <RateBars today={today} prediction={prediction} />
           )}
         </>
       )}
