@@ -20,6 +20,8 @@ RDS PostgreSQL (private, hanya dari security group EC2)
 
 Data mulai bersih: tidak ada dump dari Railway. Kurs di-backfill, akun demo dibuat ulang dengan `seed:demo`.
 
+> **Status 2026-12-03: production live.** Region `ap-southeast-1` (Singapura), EC2 `t3.small` dengan Elastic IP, API di `https://13-229-220-146.sslip.io/api/v1` (Swagger: `/api/docs`), frontend `https://moni-tor.vercel.app` lewat proxy Vercel. Smoke test lulus 17/17, Railway sudah dimatikan. Catatan di bawah sudah memuat pelajaran dari deploy pertama.
+
 File yang dipakai: `deploy/aws/docker-compose.yml`, `deploy/aws/Caddyfile`, `deploy/aws/.env.example`, `deploy/aws/deploy.sh`.
 
 ---
@@ -37,14 +39,18 @@ Pakai satu region untuk semuanya, mis. `ap-southeast-1` (Singapura) atau `ap-sou
 
 ### 1.2 RDS
 
-- Engine **PostgreSQL 17**, template Free tier / `db.t4g.micro`, storage 20 GB gp3.
-- DB name awal: `moni`, master username: `moni`, password acak (simpan di password manager).
-- **Public access: No**, VPC sama dengan EC2, security group `moni-rds`.
-- Backup otomatis: aktif (7 hari).
+- Engine **PostgreSQL 17**, template Free tier / `db.t4g.micro`, storage 20 GB gp3, Single-AZ.
+- Master username `moni`, password acak berisi huruf dan angka saja (`openssl rand -hex 16`): RDS menolak `/ " @` dan spasi, dan `: ? #` harus di-URL-encode di `DATABASE_URL`.
+- **Credentials management: Self managed**, bukan Secrets Manager. Secrets Manager merotasi password, sedangkan `deploy/aws/.env` menyimpan password tetap.
+- **Compute resource: Don't connect to an EC2 compute resource** (opsi "Connect" membuat security group baru sendiri).
+- **Public access: No**, VPC sama dengan EC2, security group **hanya** `moni-rds` (hapus `default`).
+- **Additional configuration → Initial database name: `moni`.** Kalau kosong, database tidak dibuat dan backend gagal start.
+- Backup otomatis: aktif. Akun **Free plan** menolak retensi 7 hari ("backup retention period exceeds the maximum available to free tier customers"), jadi pakai **1 hari** dan buat snapshot manual sebelum demo. Retensi 7 hari bisa dipakai setelah upgrade ke Paid plan.
 - Setelah jadi, catat **endpoint** (`moni.xxxx.<region>.rds.amazonaws.com`).
 
 ### 1.3 EC2
 
+- Region **sama dengan RDS** (VPC berbeda region tidak bisa saling terhubung).
 - Ubuntu 24.04 LTS, **minimal `t3.small` (2 GB)**. Di `t3.micro` (1 GB) build image backend + ml-service (numpy/pandas) bisa kehabisan memori. Kalau terpaksa micro, tambah swap 2 GB (langkah 2).
 - Disk 20 GB gp3, security group `moni-ec2`, key pair untuk SSH.
 - Alokasikan **Elastic IP** dan pasang ke instance (IP publik biasa berubah saat stop/start, sertifikat HTTPS dan URL frontend ikut rusak).
@@ -119,18 +125,30 @@ curl -X POST https://<API_DOMAIN>/api/v1/internal/cron/backfill-exchange-rate \
   -H "x-internal-cron-secret: <INTERNAL_CRON_SECRET>" -H "Content-Type: application/json" -d '{}'
 ```
 
-Akun demo (jalankan dari laptop yang punya repo, di folder `backend/`):
+Akun demo (`demo.aman@moni.test`, `demo.defisit@moni.test`). Skrip `seed:demo` dan `smoke` butuh Node ≥ 22.9 dan tidak ikut di image production, jadi paling mudah dijalankan di EC2 lewat container `node:24` (keduanya tanpa dependency). Dari folder `moni/`:
 
 ```bash
-DEMO_API_URL=https://<API_DOMAIN>/api/v1 DEMO_PASSWORD=<password demo> INTERNAL_CRON_SECRET=<secret> npm run seed:demo
+set -a; . deploy/aws/.env; set +a          # muat API_DOMAIN dan INTERNAL_CRON_SECRET ke shell
+(umask 077; echo "Demo$(openssl rand -hex 8)" > ~/moni-demo-password.txt)   # sekali saja
+docker run --rm -v "$PWD/backend/scripts:/s:ro" \
+  -e DEMO_API_URL="https://$API_DOMAIN/api/v1" -e DEMO_PASSWORD="$(cat ~/moni-demo-password.txt)" \
+  -e INTERNAL_CRON_SECRET="$INTERNAL_CRON_SECRET" node:24-alpine node /s/seedDemo.js
 ```
+
+Password demo tersimpan di `~/moni-demo-password.txt` (izin 600) di EC2. Dijalankan ulang = akun demo di-reset.
 
 ## 6. Verifikasi
 
 ```bash
-cd backend
-SMOKE_API_URL=https://<API_DOMAIN>/api/v1 SMOKE_FRONTEND_ORIGIN=https://moni-tor.vercel.app DEMO_PASSWORD=<password demo> npm run smoke
+docker run --rm -v "$PWD/backend/scripts:/s:ro" \
+  -e SMOKE_API_URL="https://$API_DOMAIN/api/v1" -e SMOKE_FRONTEND_ORIGIN=https://moni-tor.vercel.app \
+  -e SMOKE_EXPECT_COMMIT="$(git rev-parse HEAD)" -e DEMO_PASSWORD="$(cat ~/moni-demo-password.txt)" \
+  node:24-alpine node /s/smokeTest.js
 ```
+
+Dari laptop dengan Node ≥ 22.9 juga bisa: `cd backend && SMOKE_API_URL=... DEMO_PASSWORD=... npm run smoke`.
+
+Login/register dibatasi 10 per IP per 15 menit, dan `seedDemo` + smoke test memakai kuota yang sama. Kena `429` setelah keduanya dijalankan berurutan = tunggu 15 menit.
 
 Semua cek harus lulus (17 cek dengan `DEMO_PASSWORD`, 16 tanpa).
 
@@ -142,10 +160,12 @@ Di Vercel project `moni` → Settings → Environment Variables (Production + Pr
 
 | Variable | Nilai |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | `/api/v1` (**tetap**, jangan diganti ke domain AWS) |
+| `NEXT_PUBLIC_API_URL` | **`/api/v1`**, persis (bukan URL Railway atau AWS). Cek nilainya sebelum Railway dimatikan |
 | `API_PROXY_TARGET` | `https://<API_DOMAIN>/api/v1` (sebelumnya URL Railway) |
 
 Lalu **Redeploy** (tanpa cache build). Kedua nilai dibaca saat build, jadi tanpa redeploy frontend tetap meneruskan ke Railway.
+
+> Saat migrasi 2026-12-03, `NEXT_PUBLIC_API_URL` di Vercel ternyata masih berisi URL Railway (frontend memanggil Railway langsung, tidak lewat proxy). Setelah Railway dimatikan, halaman login menampilkan "Tidak bisa terhubung ke server". Cara memastikan nilai yang tertanam di build: `curl -s https://moni-tor.vercel.app/login | grep -oE '/_next/static/[^"]+\.js' | sort -u | while read c; do curl -s "https://moni-tor.vercel.app$c"; done | grep -oE 'baseURL:"[^"]*"'` harus menghasilkan `baseURL:"/api/v1"`.
 
 Verifikasi:
 
@@ -162,7 +182,7 @@ Verifikasi:
 
 ## 8. Matikan Railway
 
-Hanya setelah langkah 6 dan 7 lulus. Hapus service staging di Railway (atau biarkan sampai trial habis). Data Railway tidak dipindah, jadi tidak ada yang hilang dari sisi AWS.
+Hanya setelah langkah 6 dan 7 lulus, **termasuk login + reload di browser**. Hapus service staging di Railway (atau biarkan sampai trial habis). Data Railway tidak dipindah, jadi tidak ada yang hilang dari sisi AWS. *Selesai 2026-12-03.*
 
 ---
 
@@ -190,7 +210,7 @@ Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supa
 
 - **Cron kurs** berjalan di dalam proses backend (23:59 WIB, `TZ=Asia/Jakarta` sudah diset di compose). Tidak perlu crontab/EventBridge.
 - **Log** dirotasi otomatis (5 × 10 MB per container).
-- **Backup**: snapshot otomatis RDS. Restore lewat konsol RDS ("Restore to point in time").
+- **Backup**: snapshot otomatis RDS (1 hari di Free plan). Restore lewat konsol RDS ("Restore to point in time"). Sebelum demo/UAT: **Actions → Take snapshot** (snapshot manual tidak ikut batas retensi).
 - **Jangan hapus volume `caddy-data`**: berisi sertifikat; Let's Encrypt membatasi penerbitan ulang per domain.
 
 ## Troubleshooting
@@ -205,3 +225,6 @@ Production = EC2 ini. Rilis dilakukan manual (tidak otomatis setiap merge), supa
 | Build berhenti / `Killed` | Memori habis | Pakai `t3.small` atau tambah swap |
 | Login dari banyak user cepat kena `429 TOO_MANY_REQUESTS` (cek bagian 7 langkah 3 gagal) | Backend melihat IP Vercel, bukan IP user | Pastikan `TRUST_PROXY=2` dan blok `trusted_proxies` ada di Caddyfile. Kalau Vercel ternyata menambah lebih dari satu IP di `X-Forwarded-For`, coba `TRUST_PROXY=3` di `deploy/aws/.env`, `deploy.sh`, lalu ulangi cek |
 | Frontend masih memakai data Railway | `API_PROXY_TARGET` belum diganti atau frontend belum di-redeploy | Bagian 7 |
+| Login di frontend: "Tidak bisa terhubung ke server", padahal `/api/v1/health` lewat Vercel normal | `NEXT_PUBLIC_API_URL` di Vercel masih URL lama (frontend tidak memakai proxy) | Set `/api/v1`, redeploy tanpa cache, cek `baseURL` (bagian 7) |
+| RDS: "backup retention period exceeds the maximum available to free tier customers" | Akun Free plan | Retensi 1 hari, atau upgrade ke Paid plan |
+| Backend: `database "moni" does not exist` | Initial database name kosong saat membuat RDS | `docker run --rm postgres:17-alpine psql "<DATABASE_URL tanpa /moni, pakai /postgres>" -c "create database moni;"`, lalu `deploy.sh` |
